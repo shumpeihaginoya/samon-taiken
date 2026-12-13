@@ -530,7 +530,7 @@ const EX = [['cpt', '犯罪パターン理論'], ['sds', '空間分布法'], ['p
 // teacher's Google spreadsheet (its web app, ENDPOINT). Unsent records wait on this device and are
 // sent again until the spreadsheet takes them.
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwVjWwjUs6-pwUs1r-p5PWVmzuUR2MdNvwPWmOVYhWTun7DPNTme6NxRQMKu9N0WZTdFQ/exec';
-const PAGE_V = '2026-12-13.3';
+const PAGE_V = '2026-12-13.4';
 const ID_RE = /^[0-9A-Z]{5,12}$/;
 const STORE = 'samon-taiken-v2';
 const store = (() => {
@@ -546,7 +546,7 @@ const normId = v => String(v || '').normalize('NFKC').replace(/[\s\-ー－]/g, '
 const mine = () => (store.prog[store.id] = store.prog[store.id] || {opened: [], done: {}});
 let sending = false, wait = 2000, timer = 0;
 function setState() {
-  const n = store.queue.length;
+  const n = store.queue.filter(x => x.type !== 'progress').length;
   $('#who-state').textContent = !store.id ? '' : !ENDPOINT ? '（記録先の準備中）' : n ? `記録：送信待ち ${n}件` : '記録：送信済み ✓';
 }
 function showWho() {
@@ -554,19 +554,38 @@ function showWho() {
   $('#who-link').textContent = store.id ? '番号を直す' : '入れる';
   setState();
 }
+// Each record carries the overall percent shown on the top page (pct). When that percent changes, one
+// progress record per number waits in the queue (a newer one replaces it) and goes after 45 s without
+// changes, with the next start or done record, or when the page is hidden or closed.
 function enqueue(type, ex, result = '') {
   if (!store.id) return;
+  const [pct] = overall();
+  store.queue = store.queue.filter(x => !(x.type === 'progress' && x.id === store.id));
   store.seq += 1;
-  store.queue.push({k: `${store.device}-${store.seq}`, id: store.id, type, ex, t: Date.now(), result});
+  store.queue.push({k: `${store.device}-${store.seq}`, id: store.id, type, ex, t: Date.now(), result, pct});
+  mine().sentPct = pct;
   save(); setState(); flush();
 }
-async function flush() {
+let ptimer = 0;
+function noteProgress() {
+  if (!store.id) return;
+  const p = mine(), [pct, parts] = overall();
+  if (p.sentPct === pct) return;
+  p.sentPct = pct;
+  store.queue = store.queue.filter(x => !(x.type === 'progress' && x.id === store.id));
+  store.seq += 1;
+  store.queue.push({k: `${store.device}-${store.seq}`, id: store.id, type: 'progress', ex: 'all', t: Date.now(), pct,
+    result: EX.map(([, name], j) => `${j + 1} ${name} ${parts[j]}%`).join('・')});
+  save(); setState();
+  clearTimeout(ptimer); ptimer = setTimeout(() => flush(), 45000);
+}
+async function flush(keep = false) {
   if (!ENDPOINT || sending || !store.queue.length) return;
-  sending = true; clearTimeout(timer);
+  sending = true; clearTimeout(timer); clearTimeout(ptimer);
   const batch = store.queue.slice(0, 20);
   let ok = false;
   try {
-    const res = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify({device: store.device, v: PAGE_V, items: batch})});
+    const res = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify({device: store.device, v: PAGE_V, items: batch}), keepalive: keep});
     const out = await res.json();
     if (out && out.ok) {
       const gone = new Set(Array.isArray(out.keys) ? out.keys : batch.map(x => x.k));
@@ -574,10 +593,17 @@ async function flush() {
     }
   } catch (e) { /* offline or busy: tried again below */ }
   sending = false; wait = ok ? 2000 : Math.min(wait * 2, 60000); setState();
-  if (store.queue.length) timer = setTimeout(flush, ok ? 300 : wait);
+  if (store.queue.length) timer = setTimeout(() => flush(), ok ? 300 : wait);
 }
-addEventListener('online', flush);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
+addEventListener('online', () => flush());
+// hidden or closed: send what waits, with keepalive so that it can finish after the page has gone
+document.addEventListener('visibilitychange', () => flush(document.visibilityState === 'hidden'));
+addEventListener('pagehide', () => flush(true));
+// the overall percent on the top page, and each exercise's
+function overall() {
+  const parts = EX.map(([r]) => progressOf(r)[0]);
+  return [Math.round(parts.reduce((a, b) => a + b, 0) / EX.length), parts];
+}
 function showProgress() {
   let sum = 0;
   EX.forEach(([r, name], j) => {
@@ -589,14 +615,15 @@ function showProgress() {
   const all = Math.round(sum / EX.length);
   $('#all-pct').textContent = all + '%'; $('#all-bar').style.width = all + '%';
   $('#all-note').hidden = Boolean(store.id); $('#all-note').textContent = '学籍番号を入れて課題を始めると、進み具合がこの端末に記録されます。';
+  noteProgress();
 }
 function markOpened(r) { if (!store.id) return; const p = mine(); if (p.opened.includes(r)) return; p.opened.push(r); save(); enqueue('start', r); }
 // the first time an exercise is finished; `again` sends a later result too (課題３'s answer can be sent again)
 function markDone(r, result = '', again = false) {
   if (!store.id) return; const p = mine();
   if (p.done[r] && !again) return;
-  if (!p.done[r]) { p.done[r] = Date.now(); save(); showProgress(); }
-  enqueue('done', r, result);
+  if (!p.done[r]) { p.done[r] = Date.now(); save(); }
+  enqueue('done', r, result); showProgress();
 }
 // what the student has done in each exercise, kept on this device for the number in use
 function pst(ex) { if (!store.id) return {}; const p = mine(); p.state = p.state || {}; return (p.state[ex] = p.state[ex] || {}); }
