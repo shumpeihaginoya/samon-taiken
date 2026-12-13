@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>地理的プロファイリング体験</title>
+<style>:root{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<style>
+/* VOICE everyday learning: a lecture companion that students open on their phones
+   IDEA a printed survey sheet of a small town that students mark, circle and search like a field map
+   PICTURE the map of the invented town (river, railway, roads) with each experience drawn live on it
+   COLOUR white ground, ink #1d1d1b, map paper #efece4, samon's probability bands #d7301f #fc8d59 #fdd49e, circle blue #2a78d6
+   TYPE system Japanese gothic (Hiragino Sans / Noto Sans JP), heavy weight for titles
+   LAYOUT laptop: map 540px on the left, steps and buttons on the right; phone: title, map, controls, results in one column */
+:root{color-scheme:light;--bg:#ffffff;--ink:#1d1d1b;--muted:#5c594f;--line:#d9d3c4;--panel:#f6f4ee;--chip:#ffffff;--red:#c4281b;--blue:#2a78d6;--ok:#1d7a3a;--ng:#b8261a;--font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#15171a;--ink:#ecebe6;--muted:#aaa69c;--line:#3a3d42;--panel:#1e2125;--chip:#25292e;--red:#ff7b6b;--blue:#79b1f2;--ok:#62d08c;--ng:#ff8f80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15171a;--ink:#ecebe6;--muted:#aaa69c;--line:#3a3d42;--panel:#1e2125;--chip:#25292e;--red:#ff7b6b;--blue:#79b1f2;--ok:#62d08c;--ng:#ff8f80}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--font);overflow-x:clip;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.top{border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px}
+.brand{font-weight:800;font-size:15px;letter-spacing:.01em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;border:1.5px solid var(--red);color:var(--red);border-radius:999px;padding:0 8px;line-height:20px;white-space:nowrap}
+.back{margin-left:auto;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;padding:10px 0;white-space:nowrap}
+main{padding-block:20px 40px}
+h1{font-size:clamp(30px,6.4vw,46px);line-height:1.12;letter-spacing:-.01em;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(22px,4.6vw,28px);line-height:1.25;margin:0 0 6px;font-weight:800}
+h3{font-size:17px;margin:0 0 4px;font-weight:800}
+p{margin:0 0 12px}
+.lead{font-size:17px;color:var(--muted);max-width:40em}
+.small{font-size:14px;color:var(--muted)}
+.cite{font-size:13px;color:var(--muted);white-space:nowrap}
+.grid{display:grid;gap:22px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,540px) minmax(0,1fr);align-items:start}.stick{position:sticky;top:16px}}
+.mapbox{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#efece4;box-shadow:0 0 0 1px var(--line)}
+.mapbox>canvas,.mapbox>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mapbox>canvas{touch-action:manipulation}
+.mapbox>canvas.rot{touch-action:none;cursor:grab;background:#f7f5ef}
+.mapbox .hint{position:absolute;left:10px;bottom:10px;font-size:13px;background:#ffffffe6;color:#1d1d1b;border-radius:8px;padding:2px 8px;pointer-events:none}
+.mapbox svg{background:#fbfaf6}
+.cards{display:grid;gap:12px}
+.card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:16px;border:1.5px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.card:hover,.card:focus-visible{border-color:var(--ink)}
+.card .no{grid-row:span 2;width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:20px}
+.card .go{grid-row:span 2;font-size:22px;font-weight:800}
+.card p{margin:0;font-size:14px;color:var(--muted)}
+.panel{background:var(--panel);border-radius:14px;padding:16px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.steps button{font:inherit;font-size:14px;font-weight:700;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;min-height:36px;padding:2px 12px;cursor:pointer}
+.steps button[aria-current=step]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{appearance:none;font:inherit;font-weight:800;font-size:16px;min-height:48px;padding:8px 18px;border-radius:12px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn:disabled{opacity:.35;cursor:default}
+.two .btn.primary:disabled{opacity:1}
+.btn:focus-visible,.chips button:focus-visible,.steps button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.two .btn{width:100%;padding-inline:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.chips button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:4px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red);color:var(--red)}
+.verdict{font-size:20px;font-weight:800;margin:0 0 4px}
+.verdict.ok{color:var(--ok)}.verdict.ng{color:var(--ng)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin:10px 0 12px}
+.fig1{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+.fig1 b{display:block;font-size:26px;line-height:1.2;white-space:nowrap}
+.fig1 span{font-size:13px;color:var(--muted)}
+.counter{font-size:15px;margin:10px 0;font-variant-numeric:tabular-nums}
+.counter b{font-size:22px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.you td{font-weight:800}
+.ico{display:inline-block;vertical-align:-3px;margin-right:6px}
+.bars{display:grid;gap:6px;margin:10px 0}
+.bar{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--blue)}
+.bar .val{text-align:right}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center}
+.note{border-left:4px solid var(--red);padding:2px 0 2px 12px;margin:12px 0}
+input[type=range]{width:100%;accent-color:var(--red);height:32px}
+footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;color:var(--muted)}
+#loading{padding:40px 0;font-weight:700}
+@media(max-width:600px){table{font-size:14px}th,td{padding:7px 4px}.fig1 b{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="#">地理的プロファイリング体験</a><span class="tag">試作版</span><a class="back" href="#" id="back" hidden>← 体験の一覧</a></div></header>
+<main class="wrap">
+  <p id="loading">データを読み込み中…</p>
+
+  <section id="v-home" hidden>
+    <h1>犯行地点から、<br>拠点をさがす</h1>
+    <p class="lead">架空の町「砂紋町」で起きた連続事件の犯行地点から、犯人の拠点（住まいなど）を推定する方法を4つの体験で試します。授業スライド「地理的プロファイリング」に沿っています。</p>
+    <div class="grid">
+      <div class="mapbox" id="home-map"></div>
+      <div class="cards">
+        <a class="card" href="#circle"><span class="no">1</span><h3>サークル仮説：拠点型か通勤型か</h3><span class="go">→</span><p>拠点がわかっている10件の事件に円を描き、拠点型か通勤型かを判定する <span class="cite">p.2–3</span></p></a>
+        <a class="card" href="#sds"><span class="no">2</span><h3>空間分布法：自分の予想と比べる</h3><span class="go">→</span><p>地図をタップして拠点を予想し、重心やCMDと比べる <span class="cite">p.4–5, 10</span></p></a>
+        <a class="card" href="#pds"><span class="no">3</span><h3>確率距離法を組み立てる</h3><span class="go">→</span><p>距離減衰の曲線を選び、確率の地図を1件ずつ作って3Dで見る <span class="cite">p.6–8</span></p></a>
+        <a class="card" href="#search"><span class="no">4</span><h3>拠点を探す</h3><span class="go">→</span><p>確率の高い区画から探し、誤差距離・サーチエリア・ヒットスコアを比べる <span class="cite">p.9–17</span></p></a>
+        <details>
+          <summary>このページについて</summary>
+          <p class="small">町も事件も架空です。実在の場所・事件・人物とは関係ありません。数値はすべて、地理的プロファイリングのソフト samon（<span id="ver"></span>）で前もって計算したものです。このページは何も送信せず、地図につけた印もこの端末の中だけで使います。</p>
+          <p class="small">架空の犯人は、拠点からの距離が「バッファゾーン（弱）」の曲線（ガンマ分布、中央値1.2 km）に従い、方向はでたらめに犯行をするように作っています。地図の区画は200 m 四方で、町全体（10 km 四方、100 km²）で2,500区画です。</p>
+          <p class="small">サーチエリアは、拠点のある区画も含めて、探した区画の面積の合計です。samon の検証では拠点の区画を半分と数えるため、0.02 km² 小さくなります。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-circle" hidden>
+    <h2>サークル仮説：拠点型か通勤型か</h2>
+    <p class="small">サークル仮説は、拠点がわかっている（解決した）事件で、犯人を拠点型と通勤型に分ける方法です（Canter &amp; Larkin, 1993）。最も離れた2件の犯行地点を直径とする円を描き、拠点が円の中なら「拠点型」、外なら「通勤型」とします。<span class="cite">「地理的プロファイリング」p.2–3</span></p>
+    <div class="grid">
+      <div class="stick"><div class="mapbox" id="circle-map"></div></div>
+      <div>
+        <div class="panel" id="circle-play">
+          <p class="counter"><b id="c-num">1 / 10</b>　<span id="c-n"></span></p>
+          <h3 id="c-q"></h3>
+          <p class="small" id="c-hint"></p>
+          <div class="two" id="c-choice" hidden>
+            <button class="btn" data-c="marauder">円の中<br><span class="small">拠点型</span></button>
+            <button class="btn" data-c="commuter">円の外<br><span class="small">通勤型</span></button>
+          </div>
+          <div id="c-result" hidden>
+            <p class="verdict" id="c-verdict"></p>
+            <p id="c-text"></p>
+            <p class="note small" id="c-note" hidden></p>
+            <button class="btn primary" id="c-next">次の事件へ</button>
+          </div>
+        </div>
+        <div class="panel" id="circle-done" hidden>
+          <div class="figs" id="c-score"></div>
+          <p>この10件のうち、拠点型は7件、通勤型は3件でした（体験用に選んだ例）。研究では、拠点型の割合は13〜94%と、罪種や研究によって大きく違います（p.3の表）。</p>
+          <p>拠点がわからない事件では、「拠点は円の中にあるだろう」と考えて円の中から探すことになります。円の中心を拠点の予測とするのが、体験2の「サークルの中心」です。</p>
+          <h3>犯行が拠点のまわりで起きていても、件数が少ないと拠点は円の外に出やすい</h3>
+          <div class="bars" id="c-bars"></div>
+          <p class="small">samon で作った架空の犯人、各4,000人。全員が拠点のまわりの、でたらめな方向で犯行をしています（遠くから通う犯人はいません）。それでも、拠点が円の外になる割合です。犯行が2件だけなら、半分は「通勤型」と判定されます。</p>
+          <div class="row"><button class="btn primary" id="c-again">もう一度</button><a class="btn" href="#" style="display:inline-grid;place-items:center;text-decoration:none">一覧へ</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-sds" hidden>
+    <h2>空間分布法：自分の予想と比べる</h2>
+    <p class="small">空間分布法は、犯行地点の分布の「中心」を拠点と予想します。<span class="cite">「地理的プロファイリング」p.4–5, 10</span></p>
+    <div class="grid">
+      <div class="stick"><div class="mapbox" id="sds-map"></div></div>
+      <div class="panel">
+        <p class="counter"><b id="s-num">事件 1 / 2</b></p>
+        <div id="s-guess">
+          <h3>拠点はどこだと思いますか？</h3>
+          <p>地図をタップして印をつけ、「これで決める」を押してください。印は何度でもつけ直せます。</p>
+          <button class="btn primary" id="s-ok" disabled>これで決める</button>
+        </div>
+        <div id="s-methods" hidden>
+          <h3>計算で求めた4つの「中心」</h3>
+          <table><tbody id="s-legend"></tbody></table>
+          <p></p>
+          <button class="btn primary" id="s-reveal">拠点を表示</button>
+        </div>
+        <div id="s-result" hidden>
+          <h3 id="s-head"></h3>
+          <div style="overflow-x:auto"><table><thead><tr><th>予想した点</th><th class="num">誤差距離</th><th class="num">円の面積</th></tr></thead><tbody id="s-table"></tbody></table></div>
+          <p class="small" style="margin-top:8px">円の面積：予想した点を中心に、拠点までの距離を半径とする円の面積。空間分布法でのサーチエリアにあたります（p.16）。</p>
+          <p class="note small" id="s-note"></p>
+          <button class="btn primary" id="s-next">次の事件へ</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-pds" hidden>
+    <h2>確率距離法を組み立てる</h2>
+    <p class="small">犯行地点ごとに、拠点がありそうな場所の確率を距離減衰の曲線から広げ、それを合わせます。<span class="cite">「地理的プロファイリング」p.6–8</span></p>
+    <div class="grid">
+      <div class="stick"><div class="mapbox" id="pds-box"><svg id="pds-chart" aria-label="犯行行程距離のヒストグラムと3つの曲線"></svg><span class="hint" id="pds-hint" hidden>ドラッグで回せます</span></div></div>
+      <div class="panel">
+        <ul class="steps" id="p-steps">
+          <li><button data-step="1">① 曲線を選ぶ</button></li>
+          <li><button data-step="2">② 1件目</button></li>
+          <li><button data-step="3">③ 1件ずつ足す</button></li>
+          <li><button data-step="4">④ 合わせる</button></li>
+        </ul>
+        <div class="chips" id="p-models" role="group" aria-label="距離減衰の曲線">
+          <button data-m="m1">負の指数</button><button data-m="m2">バッファゾーン（弱）</button><button data-m="m3">バッファゾーン（強）</button>
+        </div>
+        <div id="p-body"></div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="p-prev">戻る</button><button class="btn primary" id="p-next">次へ</button></div>
+        <details>
+          <summary>発展：ヒストグラムと地図の形の違い</summary>
+          <p class="small">「バッファゾーン（弱）」では、ヒストグラムは拠点のすぐ近くで低いのに、地図では犯行地点の真上がいちばん高くなります。同じ距離 d の場所は半径 d の円周上に広がっているので、地図の1か所あたりの確率は、ヒストグラムの高さを円周の長さ（2πd）で割ったものになるからです。近い距離ほど場所の数が少ないので、ヒストグラムが低くても1か所あたりでは高くなります。</p>
+          <p class="small">地図に穴（ドーナツ形）ができるのは、「バッファゾーン（強）」のように、近い距離でヒストグラムがもっと急に低くなる場合だけです。「負の指数」では、距離が0に近づくほど1か所あたりの確率が大きくなるので、犯行地点の真上がとがります。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-search" hidden>
+    <h2>拠点を探す</h2>
+    <p class="small">拠点は隠してあります。確率の地図にしたがって、確率の高い区画（200 m 四方）から順に探します。<span class="cite">「地理的プロファイリング」p.9–17</span></p>
+    <div class="grid">
+      <div class="stick"><div class="mapbox" id="search-map"></div></div>
+      <div class="panel">
+        <div class="chips" id="f-cases" role="group" aria-label="事件"><button data-c="0">例1</button><button data-c="1">例2：2つのかたまり</button></div>
+        <p class="counter">探した区画 <b id="f-cells">0</b>　面積 <b id="f-area">0.00</b> km²</p>
+        <div class="row" id="f-buttons"><button class="btn" data-n="1">1区画探す</button><button class="btn" data-n="10">10区画</button><button class="btn primary" data-n="all">見つかるまで</button></div>
+        <div id="f-result" hidden>
+          <p class="verdict ok">見つかりました</p>
+          <div class="figs">
+            <div class="fig1"><span>サーチエリア</span><b id="f-sa"></b><span id="f-sa2"></span></div>
+            <div class="fig1"><span>誤差距離</span><b id="f-err"></b><span>最も確率の高い区画から拠点まで</span></div>
+            <div class="fig1"><span>ヒットスコア</span><b id="f-hit"></b><span id="f-hit2"></span></div>
+          </div>
+          <p class="small" style="margin:0 0 4px">ヒットスコアの「全体の面積」</p>
+          <div class="chips" id="f-whole" role="group" aria-label="全体の面積"><button data-w="100">この町（100 km²）</button><button data-w="1000">もっと広い範囲（1,000 km²）</button></div>
+          <p class="small" id="f-whole-note"></p>
+          <p class="note" id="f-note"></p>
+          <div class="row"><button class="btn" id="f-cmd" aria-pressed="false">空間分布法（CMD）の円を表示</button></div>
+          <p class="small" id="f-cmd-text" hidden></p>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn" id="f-reset">最初から</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">架空の町・架空の事件による教育用の試作です。実在の事件の分析には使えません。計算：samon <span id="ver2"></span>（前もって計算した値）。このページは何も送信しません。</div></footer>
+
+<script>
+{
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const T = 10000, N = 50, CELL_KM2 = 0.04;
+const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif';
+const C = {ink: '#1d1d1b', paper: '#efece4', down: '#e2dccd', park: '#cde1bd', river: '#9cc6ea', riverEdge: '#79acd9', road: '#ffffff', roadEdge: '#c9c1ae', rail: '#3b3b3b', label: '#57534a', blue: '#2a78d6', green: '#008300', teal: '#13997a', pink: '#d2508f', floor: '#e8e4d8'};
+const BAND = [null, '#d7301f', '#fc8d59', '#fdd49e'];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let D = null;
+
+const fmt = (x, d = 2) => x.toLocaleString('ja-JP', {minimumFractionDigits: d, maximumFractionDigits: d});
+const km = m => fmt(m / 1000, 2) + ' km';
+function u8(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+function u16(s) { const a = u8(s); return new Uint16Array(a.buffer, 0, a.length >> 1); }
+const surf = o => ({h: u8(o.h), b: u8(o.b)});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// search area as the lecture counts it: every searched cell, the anchor's cell included
+const searchKm2 = c => (c.higher + (c.tied + 1) / 2) * CELL_KM2;
+
+// ---------------------------------------------------------------- the town map
+function paintBase(W, dpr, withLabels, v) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = Math.round(W * dpr);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const s = W / v.size, X = x => (x - v.x0) * s, Y = y => (v.size - (y - v.y0)) * s, t = D.town;
+  const line = (pts, col, w) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.stroke(); };
+  const box = ([x0, y0, x1, y1], col) => { g.fillStyle = col; g.fillRect(X(x0), Y(y1), (x1 - x0) * s, (y1 - y0) * s); };
+  if (!withLabels) {
+    g.fillStyle = C.paper; g.fillRect(0, 0, W, W);
+    box(t.downtown, C.down); box(t.park, C.park);
+    line(t.river, C.riverEdge, Math.max(6, 200 * s)); line(t.river, C.river, Math.max(4, 160 * s));
+    for (const r of t.roads) line(r, C.roadEdge, Math.max(4.5, 75 * s));
+    for (const r of t.roads) line(r, C.road, Math.max(2.6, 48 * s));
+    line(t.rail, C.rail, 3.2); g.setLineDash([5, 6]); line(t.rail, '#ffffff', 1.4); g.setLineDash([]);
+    for (const [, x, y] of t.stations) { g.fillStyle = '#fff'; g.strokeStyle = C.ink; g.lineWidth = 1.6; g.fillRect(X(x) - 4.5, Y(y) - 4.5, 9, 9); g.strokeRect(X(x) - 4.5, Y(y) - 4.5, 9, 9); }
+    return cv;
+  }
+  const fs = W < 380 ? 10.5 : 12;
+  const text = (str, x, y, col, opt = {}) => { g.font = `${opt.w || 700} ${opt.fs || fs}px ${FONT}`; g.textAlign = opt.align || 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText(str, x, y); g.fillStyle = col; g.fillText(str, x, y); };
+  for (const [name, x, y] of t.labels) text(name, X(x), Y(y), name === '砂紋川' ? '#2f6fa8' : C.label);
+  for (const [name, x, y] of t.stations) text(name, X(x) - 7, Y(y) - 12, C.ink, {align: 'right', fs: fs - 0.5});
+  return cv;
+}
+
+function MapView(box, opt = {}) {
+  const cv = document.createElement('canvas');
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', opt.label || '砂紋町の地図');
+  box.prepend(cv);
+  // the part of the town on show: a square of `size` metres from (x0, y0)
+  const m = {W: 0, dpr: 1, under: null, over: null, cv, view: {x0: 0, y0: 0, size: T}};
+  m.k = () => m.W / m.view.size;
+  m.px = x => (x - m.view.x0) * m.k();
+  m.py = y => (m.view.size - (y - m.view.y0)) * m.k();
+  m.cell = i => { const ix = i % N, iy = Math.floor(i / N); return [m.px(ix * 200), m.py((iy + 1) * 200), 200 * m.k()]; };
+  const paint = () => { m.base = paintBase(m.W, m.dpr, false, m.view); m.labels = paintBase(m.W, m.dpr, true, m.view); };
+  function resize() {
+    const W = Math.round(box.clientWidth);
+    if (!W || W === m.W) return;
+    m.W = W; m.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = cv.height = Math.round(W * m.dpr);
+    paint(); m.draw();
+  }
+  m.setView = v => {
+    const size = Math.min(T, v.size), x0 = Math.max(0, Math.min(T - size, v.x0)), y0 = Math.max(0, Math.min(T - size, v.y0));
+    if (size === m.view.size && x0 === m.view.x0 && y0 === m.view.y0) return;
+    m.view = {x0, y0, size}; if (m.W) paint();
+  };
+  m.draw = () => {
+    if (!m.W || cv.hidden) return;
+    const g = cv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(m.base, 0, 0);
+    g.setTransform(m.dpr, 0, 0, m.dpr, 0, 0); if (m.under) m.under(g, m);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(m.labels, 0, 0);
+    g.setTransform(m.dpr, 0, 0, m.dpr, 0, 0); if (m.over) m.over(g, m);
+    scaleBar(g, m);
+  };
+  const ro = new ResizeObserver(resize); ro.observe(box);
+  if (opt.onTap) {
+    let down = null;
+    cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+    cv.addEventListener('pointerup', e => {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 12) return;
+      const r = cv.getBoundingClientRect(), v = m.view;
+      opt.onTap(v.x0 + (e.clientX - r.left) / r.width * v.size, v.y0 + (1 - (e.clientY - r.top) / r.height) * v.size);
+      down = null;
+    });
+  }
+  return m;
+}
+// the view that shows a set of points with room around them, in a square of at least `min` metres
+function frame(pts, min, pad = 1.6) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const size = Math.min(T, 200 * Math.round(Math.max(min, pad * Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1200) / 200));
+  // on whole cells, so the 2D and 3D views show the same cells
+  return {x0: 200 * Math.round((cx - size / 2) / 200), y0: 200 * Math.round((cy - size / 2) / 200), size};
+}
+function scaleBar(g, m) {
+  const k = m.k(), L = [200, 500, 1000, 2000].find(c => c * k >= 54) || 2000, w = L * k, x = 12, y = m.W - 12;
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.fillRect(x - 6, y - 25, w + 12, 31);
+  g.fillStyle = C.ink; g.fillRect(x, y - 4, w, 3); g.fillRect(x, y - 9, 2, 8); g.fillRect(x + w - 2, y - 9, 2, 8);
+  g.font = `700 11px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillText(L >= 1000 ? `${L / 1000} km` : `${L} m`, x + 1, y - 12);
+}
+
+// ---------------------------------------------------------------- marks on the map
+function cells(g, m, S, alpha = 0.8) {
+  g.globalAlpha = alpha;
+  for (let i = 0; i < N * N; i++) {
+    const b = S.b[i]; if (!b) continue;
+    const [X, Y, a] = m.cell(i); if (X > m.W || Y > m.W || X + a < 0 || Y + a < 0) continue;
+    g.fillStyle = BAND[b]; g.fillRect(X, Y, a + 0.6, a + 0.6);
+  }
+  g.globalAlpha = 1;
+}
+function crime(g, m, x, y, label, faded = false) {
+  const X = m.px(x), Y = m.py(y), r = m.W < 380 ? 8.5 : 10;
+  g.beginPath(); g.arc(X, Y, r, 0, 7); g.fillStyle = faded ? 'rgba(255,255,255,.75)' : '#fff'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = faded ? '#a29d90' : C.ink; g.stroke();
+  g.fillStyle = faded ? '#a29d90' : C.ink; g.font = `800 ${Math.round(r * 1.1)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, X, Y + 0.5);
+}
+function home(g, m, x, y, label = '拠点') {
+  const X = m.px(x), Y = m.py(y), u = m.W < 380 ? 8 : 9.5;
+  g.beginPath(); g.moveTo(X, Y - u * 1.25); g.lineTo(X + u, Y - u * 0.2); g.lineTo(X + u * 0.75, Y - u * 0.2); g.lineTo(X + u * 0.75, Y + u); g.lineTo(X - u * 0.75, Y + u); g.lineTo(X - u * 0.75, Y - u * 0.2); g.lineTo(X - u, Y - u * 0.2); g.closePath();
+  g.fillStyle = C.ink; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+  if (label) { g.font = `800 ${u * 1.25}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.strokeStyle = '#fff'; g.strokeText(label, X + u + 3, Y); g.fillStyle = C.ink; g.fillText(label, X + u + 3, Y); }
+}
+function ring(g, m, x, y, rM, col, dash = [], fill = 0) {
+  g.beginPath(); g.arc(m.px(x), m.py(y), rM * m.k(), 0, 7);
+  if (fill) { g.globalAlpha = fill; g.fillStyle = col; g.fill(); g.globalAlpha = 1; }
+  g.setLineDash(dash); g.lineWidth = 2.5; g.strokeStyle = col; g.stroke(); g.setLineDash([]);
+}
+const REF = {
+  circle_centre: {name: 'サークルの中心', desc: '最も離れた2件の中点', col: C.blue, shape: 'sq'},
+  cmd: {name: '最小距離中心（CMD）', desc: 'すべての犯行地点までの距離の合計が最小の点', col: C.green, shape: 'dia'},
+  mean: {name: '空間平均（重心）', desc: '東西・南北の座標の平均', col: C.teal, shape: 'dot'},
+  median: {name: '空間中央値', desc: '東西・南北それぞれの中央値', col: C.pink, shape: 'tri'},
+  guess: {name: 'あなたの予想', desc: '', col: C.ink, shape: 'you'},
+};
+function shape(g, X, Y, kind, col, u = 7) {
+  g.beginPath();
+  if (kind === 'sq') g.rect(X - u, Y - u, 2 * u, 2 * u);
+  else if (kind === 'dia') { g.moveTo(X, Y - u * 1.3); g.lineTo(X + u * 1.3, Y); g.lineTo(X, Y + u * 1.3); g.lineTo(X - u * 1.3, Y); g.closePath(); }
+  else if (kind === 'tri') { g.moveTo(X, Y - u * 1.3); g.lineTo(X + u * 1.2, Y + u); g.lineTo(X - u * 1.2, Y + u); g.closePath(); }
+  else if (kind === 'dot') g.arc(X, Y, u * 1.05, 0, 7);
+  if (kind === 'you') {
+    g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(X, Y, u * 1.4, 0, 7); g.stroke();
+    g.strokeStyle = col; g.lineWidth = 2.2; g.beginPath(); g.arc(X, Y, u * 1.4, 0, 7); g.moveTo(X - u * 2.1, Y); g.lineTo(X + u * 2.1, Y); g.moveTo(X, Y - u * 2.1); g.lineTo(X, Y + u * 2.1); g.stroke();
+    return;
+  }
+  g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+}
+function icon(kind) {
+  const r = REF[kind], c = document.createElement('canvas'); c.width = c.height = 44; c.style.width = c.style.height = '22px'; c.className = 'ico';
+  const g = c.getContext('2d'); g.scale(2, 2); shape(g, 11, 11, r.shape, r.col, 6); return c;
+}
+function star(g, m, x, y) {
+  const X = m.px(x), Y = m.py(y), R = 10, r = 4.2;
+  g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r : R; g.lineTo(X + q * Math.cos(a), Y + q * Math.sin(a)); } g.closePath();
+  g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = C.ink; g.stroke();
+}
+
+// ---------------------------------------------------------------- 3D columns
+function columns(cv, S, crimes, theta, homeXY, v) {
+  const W = Math.round(cv.parentElement.clientWidth); if (!W) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  if (cv.width !== Math.round(W * dpr)) cv.width = cv.height = Math.round(W * dpr);
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, W, W);
+  // the cells of the 2D view only, centred on the origin
+  const ix0 = Math.round(v.x0 / 200), iy0 = Math.round(v.y0 / 200), nw = Math.round(v.size / 200);
+  const phi = 0.98, sp = Math.sin(phi), cp = Math.cos(phi), s = W / (nw * 1.5), cx = W / 2, cy = W * 0.56, zmax = nw * 0.55;
+  const ct = Math.cos(theta), st = Math.sin(theta);
+  const P = (x, y, z) => [cx + s * (x * ct - y * st), cy - s * ((x * st + y * ct) * sp + z * cp)];
+  const idx = [];
+  for (let iy = iy0; iy < iy0 + nw; iy++) for (let ix = ix0; ix < ix0 + nw; ix++) idx.push(iy * N + ix);
+  const depth = i => { const x = (i % N) - ix0 + 0.5 - nw / 2, y = Math.floor(i / N) - iy0 + 0.5 - nw / 2; return x * st + y * ct; };
+  const dep = new Map(idx.map(i => [i, depth(i)])); idx.sort((a, b) => dep.get(b) - dep.get(a));
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${((n >> 16) & 255) * k | 0},${((n >> 8) & 255) * k | 0},${(n & 255) * k | 0})`; };
+  const faces = [[1, 0, st], [-1, 0, -st], [0, 1, ct], [0, -1, -ct]].filter(f => f[2] < 0);
+  const poly = (pts, col) => { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = col; g.fill(); };
+  for (const i of idx) {
+    const ix = i % N, iy = Math.floor(i / N), x0 = ix - ix0 - nw / 2, y0 = iy - iy0 - nw / 2, x1 = x0 + 1, y1 = y0 + 1;
+    const h = S.h[i] / 255 * zmax, top = BAND[S.b[i]] || C.floor;
+    if (h > 0.04) for (const [fx, fy] of faces) {
+      const q = fx === 1 ? [[x1, y0], [x1, y1]] : fx === -1 ? [[x0, y1], [x0, y0]] : fy === 1 ? [[x1, y1], [x0, y1]] : [[x0, y0], [x1, y0]];
+      poly([P(q[0][0], q[0][1], 0), P(q[1][0], q[1][1], 0), P(q[1][0], q[1][1], h), P(q[0][0], q[0][1], h)], shade(top, fx ? 0.78 : 0.64));
+    }
+    poly([P(x0, y0, h), P(x1, y0, h), P(x1, y1, h), P(x0, y1, h)], top);
+  }
+  const inside = (x, y) => x >= v.x0 && x < v.x0 + v.size && y >= v.y0 && y < v.y0 + v.size;
+  const at = (x, y) => { const ix = Math.min(N - 1, Math.floor(x / 200)), iy = Math.min(N - 1, Math.floor(y / 200)); return P(x / 200 - ix0 - nw / 2, y / 200 - iy0 - nw / 2, S.h[iy * N + ix] / 255 * zmax); };
+  crimes.forEach(([x, y], k) => { if (!inside(x, y)) return; const [X, Y] = at(x, y); crime(g, {W, px: () => X, py: () => Y}, 0, 0, k + 1); });
+  if (homeXY && inside(...homeXY)) { const [X, Y] = at(...homeXY); home(g, {W, px: () => X, py: () => Y}, 0, 0); }
+}
+
+// ---------------------------------------------------------------- data
+async function load() {
+  const res = await fetch('data.json');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  let text;
+  if (res.body && res.body.getReader) {
+    const reader = res.body.getReader(), parts = []; let got = 0;
+    for (;;) {
+      const {done, value} = await reader.read(); if (done) break;
+      parts.push(value); got += value.length;
+      $('#loading').textContent = `データを読み込み中… ${Math.round(got / 1024)} KB`;
+    }
+    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    text = new TextDecoder().decode(all);
+  } else text = await res.text();
+  D = {}; for (const r of JSON.parse(text)) D[r.part] = r;
+  for (const c of D.search.cases) { c.S = surf(c.surface); c.ord = u16(c.order); }
+}
+
+// ---------------------------------------------------------------- views
+const views = {};
+function init() {
+
+views.home = (() => {
+  const m = MapView($('#home-map'), {label: '砂紋町の地図と、例の事件の確率の地図'});
+  const c = D.search.cases[0];
+  m.under = (g, m) => cells(g, m, c.S, 0.72);
+  m.over = (g, m) => c.crimes.forEach(([x, y], k) => crime(g, m, x, y, k + 1));
+  return {show: () => m.draw()};
+})();
+
+views.circle = (() => {
+  // a solved case: the anchor is on the map; the student picks the two crimes farthest apart,
+  // judges whether the anchor lies inside the circle on them, then the circle is drawn
+  const Q = D.quiz.series;
+  let i = 0, phase = 'pick', picked = [], pairOK = false, ans = null, nPair = 0, nJudge = 0;
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const m = MapView($('#circle-map'), {label: '解決事件の犯行地点と拠点、サークル仮説の円', onTap: (x, y) => {
+    if (phase !== 'pick') return;
+    const s = Q[i]; let best = -1, bd = Infinity;
+    s.crimes.forEach(([cx, cy], k) => { const d = Math.hypot(m.px(cx) - m.px(x), m.py(cy) - m.py(y)); if (d < bd) { bd = d; best = k; } });
+    if (bd > 28) return;
+    const at = picked.indexOf(best); if (at >= 0) picked.splice(at, 1); else picked.push(best);
+    if (picked.length === 2) { pairOK = s.pair.includes(picked[0]) && s.pair.includes(picked[1]); if (pairOK) nPair++; phase = 'judge'; }
+    render();
+  }});
+  const seg = (g, m, a, b, col, dash = []) => { g.beginPath(); g.moveTo(m.px(a[0]), m.py(a[1])); g.lineTo(m.px(b[0]), m.py(b[1])); g.setLineDash(dash); g.lineWidth = 3; g.strokeStyle = col; g.stroke(); g.setLineDash([]); };
+  m.over = (g, m) => {
+    const s = Q[i], A = s.crimes[s.pair[0]], B = s.crimes[s.pair[1]];
+    if (phase === 'result') ring(g, m, s.circle[0], s.circle[1], s.circle[2], C.blue, [], 0.1);
+    if (phase !== 'pick') { if (!pairOK) seg(g, m, s.crimes[picked[0]], s.crimes[picked[1]], '#8d887b', [6, 5]); seg(g, m, A, B, C.blue); }
+    for (const k of picked) { g.beginPath(); g.arc(m.px(s.crimes[k][0]), m.py(s.crimes[k][1]), 15, 0, 7); g.lineWidth = 3.5; g.strokeStyle = '#d7301f'; g.stroke(); }
+    s.crimes.forEach(([x, y], k) => crime(g, m, x, y, k + 1));
+    home(g, m, ...s.home);
+  };
+  function render() {
+    const s = Q[i], [a, b] = s.pair;
+    const c = s.circle, pts = [...s.crimes, s.home, [c[0] - c[2], c[1] - c[2]], [c[0] + c[2], c[1] + c[2]]];
+    m.setView(frame(pts, 4600, 1.25));
+    $('#c-num').textContent = `${i + 1} / ${Q.length}`;
+    $('#c-n').textContent = `犯行${s.n}件・拠点がわかっている事件`;
+    $('#c-choice').hidden = phase !== 'judge';
+    $('#c-result').hidden = phase !== 'result';
+    if (phase === 'pick') {
+      $('#c-q').textContent = '① 最も離れた2件の犯行地点をタップしてください';
+      $('#c-hint').textContent = picked.length ? `${picked[0] + 1}番を選びました。もう1件をタップしてください（もう一度タップすると取り消せます）。` : 'この2件を結ぶ線が、円の直径になります。';
+    } else {
+      $('#c-q').textContent = '② 拠点は、青い線を直径とする円の中？ 外？';
+      $('#c-hint').textContent = pairOK
+        ? `正解です。${a + 1}番と${b + 1}番がいちばん離れています（${km(s.pair_m)}）。`
+        : `いちばん離れているのは${a + 1}番と${b + 1}番（${km(s.pair_m)}）でした。選んだ${picked[0] + 1}番と${picked[1] + 1}番は${km(dist(s.crimes[picked[0]], s.crimes[picked[1]]))}です。`;
+    }
+    if (phase === 'result') {
+      const ok = ans === s.type, inside = s.type === 'marauder';
+      $('#c-verdict').textContent = ok ? '正解' : 'はずれ';
+      $('#c-verdict').className = 'verdict ' + (ok ? 'ok' : 'ng');
+      $('#c-text').textContent = `拠点は円の${inside ? '中' : '外'}にあります。この犯人は${inside ? '拠点型' : '通勤型'}です。`;
+      let note = '';
+      if (s.shifted) note = 'この犯人は、住まいから離れた地域に出かけて、そこで犯行を重ねていました。';
+      else if (!inside) note = '犯行は拠点のまわりで起きているのに、2件だけだと円が小さく、拠点が外に出ることがよくあります。';
+      else if (s.n >= 10) note = '犯行が多いほど円は大きくなり、拠点のまわりで犯行をする犯人なら、拠点はたいてい円の中に入ります。';
+      $('#c-note').hidden = !note; $('#c-note').textContent = note;
+      $('#c-next').textContent = i < Q.length - 1 ? '次の事件へ' : '結果を見る';
+    }
+    m.draw();
+  }
+  $$('#c-choice button').forEach(b => b.addEventListener('click', () => { if (phase !== 'judge') return; ans = b.dataset.c; if (ans === Q[i].type) nJudge++; phase = 'result'; render(); }));
+  const start = k => { i = k; phase = 'pick'; picked = []; pairOK = false; ans = null; render(); };
+  $('#c-next').addEventListener('click', () => {
+    if (i < Q.length - 1) { start(i + 1); return; }
+    $('#circle-play').hidden = true; $('#circle-done').hidden = false;
+    $('#c-score').innerHTML = `<div class="fig1"><span>最も離れた2件</span><b>${nPair} / ${Q.length}</b></div><div class="fig1"><span>円の中か外か</span><b>${nJudge} / ${Q.length}</b></div>`;
+    $('#circle-done').scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest'});
+  });
+  $('#c-again').addEventListener('click', () => { nPair = nJudge = 0; $('#circle-play').hidden = false; $('#circle-done').hidden = true; start(0); });
+  $('#c-bars').innerHTML = D.quiz.shares.map(r => `<div class="bar"><span>${r.n}件</span><i style="width:${Math.max(0.6, r.outside * 100).toFixed(1)}%"></i><span class="val">${(r.outside * 100).toFixed(r.outside < 0.1 ? 1 : 0)}%</span></div>`).join('');
+  render();
+  return {show: () => m.draw()};
+})();
+
+views.sds = (() => {
+  const R = D.sds.rounds;
+  let r = 0, guess = null, phase = 'guess';
+  const m = MapView($('#sds-map'), {label: '犯行地点と、予想した拠点の位置', onTap: (x, y) => { if (phase !== 'guess') return; guess = [x, y]; $('#s-ok').disabled = false; m.draw(); }});
+  m.over = (g, m) => {
+    const q = R[r];
+    if (phase === 'reveal') for (const k of Object.keys(REF)) { const p = k === 'guess' ? guess : q.points[k]; g.beginPath(); g.moveTo(m.px(p[0]), m.py(p[1])); g.lineTo(m.px(q.home[0]), m.py(q.home[1])); g.strokeStyle = REF[k].col; g.globalAlpha = 0.55; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1; }
+    q.crimes.forEach(([x, y], k) => crime(g, m, x, y, k + 1));
+    if (phase !== 'guess') for (const k of ['circle_centre', 'cmd', 'mean', 'median']) shape(g, m.px(q.points[k][0]), m.py(q.points[k][1]), REF[k].shape, REF[k].col);
+    if (guess) shape(g, m.px(guess[0]), m.py(guess[1]), 'you', C.ink);
+    if (phase === 'reveal') home(g, m, ...q.home);
+  };
+  function render() {
+    const q = R[r];
+    m.setView(frame(q.crimes, 4600));
+    $('#s-num').textContent = `事件 ${r + 1} / ${R.length}（犯行${q.crimes.length}件）`;
+    $('#s-guess').hidden = phase !== 'guess'; $('#s-methods').hidden = phase !== 'methods'; $('#s-result').hidden = phase !== 'reveal';
+    $('#s-ok').disabled = !guess;
+    if (phase === 'methods') {
+      const tb = $('#s-legend'); tb.innerHTML = '';
+      for (const k of ['guess', 'circle_centre', 'cmd', 'mean', 'median']) {
+        const tr = document.createElement('tr'), td = document.createElement('td');
+        td.append(icon(k)); const b = document.createElement('b'); b.textContent = REF[k].name; td.append(b);
+        if (REF[k].desc) { const sp = document.createElement('div'); sp.className = 'small'; sp.textContent = REF[k].desc; td.append(sp); }
+        tr.append(td); tb.append(tr);
+      }
+    }
+    if (phase === 'reveal') {
+      const d = Math.hypot(guess[0] - q.home[0], guess[1] - q.home[1]);
+      const rows = [{k: 'guess', dist: d, area: Math.PI * d * d / 1e6}, ...['circle_centre', 'cmd', 'mean', 'median'].map(k => ({k, dist: q.dist[k], area: q.area[k]}))];
+      rows.sort((a, b) => a.dist - b.dist);
+      const rank = rows.findIndex(x => x.k === 'guess') + 1;
+      $('#s-head').textContent = rank === 1 ? 'あなたの予想がいちばん近い結果でした' : rank === rows.length ? 'あなたの予想は5つの中でいちばん遠い結果でした' : `あなたの予想は5つの中で${rank}番目に近い結果でした`;
+      const tb = $('#s-table'); tb.innerHTML = '';
+      for (const x of rows) {
+        const tr = document.createElement('tr'); if (x.k === 'guess') tr.className = 'you';
+        const a = document.createElement('td'); a.append(icon(x.k)); a.append(REF[x.k].name);
+        const b = document.createElement('td'); b.className = 'num'; b.textContent = km(x.dist);
+        const c = document.createElement('td'); c.className = 'num'; c.textContent = fmt(x.area, 2) + ' km²';
+        tr.append(a, b, c); tb.append(tr);
+      }
+      const best = rows.filter(x => x.k !== 'guess')[0], worst = rows.filter(x => x.k !== 'guess').slice(-1)[0];
+      let note = `計算の中では、${REF[best.k].name}がいちばん近く、${REF[worst.k].name}がいちばん遠い結果でした。1点で表すと、外れたときにどこを探せばよいかは分かりません（p.10）。`;
+      if (r === 1) {
+        const far = q.crimes.map((p, k) => [k, q.crimes.reduce((s, o) => s + Math.hypot(p[0] - o[0], p[1] - o[1]), 0)]).sort((a, b) => b[1] - a[1])[0][0];
+        note = `この事件では、${far + 1}番の犯行がほかから離れています。サークルの中心は最も離れた2件だけで決まるので、この1件に強く引っぱられます。` + note;
+      }
+      $('#s-note').textContent = note;
+      $('#s-next').textContent = r < R.length - 1 ? '次の事件へ' : 'もう一度はじめから';
+    }
+    m.draw();
+  }
+  $('#s-ok').addEventListener('click', () => { if (guess) { phase = 'methods'; render(); } });
+  $('#s-reveal').addEventListener('click', () => { phase = 'reveal'; render(); });
+  $('#s-next').addEventListener('click', () => { r = (r + 1) % R.length; guess = null; phase = 'guess'; render(); });
+  render();
+  return {show: () => m.draw()};
+})();
+
+views.pds = (() => {
+  const P = D.pds, n = P.crimes.length, box = $('#pds-box');
+  const S = {}; for (const k of ['m1', 'm2', 'm3']) S[k] = {add: P.surfaces[k].add.map(surf), prod: surf(P.surfaces[k].prod)};
+  const NAMES = {m1: '負の指数', m2: 'バッファゾーン（弱）', m3: 'バッファゾーン（強）'};
+  const DESC = {m1: '拠点に近いほど犯行が多い形です。', m2: '拠点のすぐ近くでは犯行が少なく、少し離れたところで多くなる形です。', m3: '拠点から約0.5 km 以内では犯行がごく少ない形です。'};
+  let step = 1, model = 'm2', k = 1, rule = 'add', view3d = false, showHome = false, theta = -0.55;
+  const m = MapView(box, {label: '犯行地点のまわりに広げた確率の地図'});
+  m.setView(frame([...P.crimes, P.home], 7000));
+  const cv3 = document.createElement('canvas'); cv3.className = 'rot'; cv3.hidden = true; cv3.setAttribute('role', 'img'); cv3.setAttribute('aria-label', '確率の地図の3D表示'); box.append(cv3);
+  const svg = $('#pds-chart');
+  const current = () => step === 4 ? (rule === 'add' ? S[model].add[n - 1] : S[model].prod) : S[model].add[(step === 2 ? 1 : k) - 1];
+  m.under = (g, m) => cells(g, m, current());
+  m.over = (g, m) => {
+    const upto = step === 2 ? 1 : step === 3 ? k : n;
+    P.crimes.forEach(([x, y], j) => { if (step === 2 && j > 0) return; crime(g, m, x, y, j + 1, j >= upto); });
+    if (step === 4 && showHome) home(g, m, ...P.home);
+  };
+  function chart() {
+    const W = box.clientWidth, H = box.clientHeight; if (!W || H < 160) return;
+    const L = 46, Rr = 14, Tt = 22, B = 46, xs = d => L + d / 5 * (W - L - Rr);
+    const ymax = Math.max(...P.hist.density, ...['m1', 'm2', 'm3'].flatMap(k => P.curves[k])) * 1.08;
+    const ys = v => H - B - v / ymax * (H - B - Tt);
+    let h = '';
+    for (const t of [0, 0.2, 0.4, 0.6, 0.8].filter(t => t <= ymax)) h += `<line x1="${L}" x2="${W - Rr}" y1="${ys(t)}" y2="${ys(t)}" stroke="#e3ded2"/><text x="${L - 6}" y="${ys(t) + 4}" text-anchor="end" font-size="12" fill="#5c594f">${t.toFixed(1)}</text>`;
+    P.hist.density.forEach((v, j) => { const x0 = xs(P.hist.edges_km[j]), x1 = xs(P.hist.edges_km[j + 1]); h += `<rect x="${x0 + 1}" y="${ys(v)}" width="${Math.max(0, x1 - x0 - 2)}" height="${Math.max(0, H - B - ys(v))}" fill="#d6d0c1"/>`; });
+    const path = k => 'M' + P.curves.d_km.map((d, j) => `${xs(d).toFixed(1)},${ys(P.curves[k][j]).toFixed(1)}`).join('L');
+    for (const k of ['m1', 'm2', 'm3']) if (k !== model) h += `<path d="${path(k)}" fill="none" stroke="#8d887b" stroke-width="1.6"/>`;
+    h += `<path d="${path(model)}" fill="none" stroke="#c4281b" stroke-width="3.4" stroke-linejoin="round"/>`;
+    const peak = P.curves[model].indexOf(Math.max(...P.curves[model]));
+    const px = xs(P.curves.d_km[peak]), py = ys(P.curves[model][peak]);
+    h += `<text x="${Math.min(px + 10, W - Rr - 4)}" y="${Math.max(py - 10, Tt + 12)}" font-size="14" font-weight="800" fill="#c4281b" text-anchor="${px + 10 > W * 0.6 ? 'end' : 'start'}" paint-order="stroke" stroke="#fbfaf6" stroke-width="4">${NAMES[model]}</text>`;
+    for (let d = 0; d <= 5; d++) h += `<text x="${xs(d)}" y="${H - B + 18}" text-anchor="middle" font-size="12" fill="#5c594f">${d}</text>`;
+    h += `<text x="${(L + W - Rr) / 2}" y="${H - 10}" text-anchor="middle" font-size="13" fill="#1d1d1b">拠点から犯行地点までの距離（km）</text>`;
+    h += `<text x="${L}" y="${Tt - 8}" font-size="12" fill="#5c594f">1 km あたりの割合</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = h;
+  }
+  function draw() {
+    const pic = step === 1 ? 'chart' : (step === 4 && view3d ? '3d' : 'map');
+    svg.style.display = pic === 'chart' ? 'block' : 'none'; m.cv.hidden = pic !== 'map'; cv3.hidden = pic !== '3d'; $('#pds-hint').hidden = pic !== '3d';
+    if (pic === 'chart') chart(); else if (pic === 'map') m.draw(); else columns(cv3, current(), P.crimes, theta, showHome ? P.home : null, m.view);
+  }
+  function body() {
+    const el = $('#p-body'); let h = '';
+    if (step === 1) h = `<h3>① 距離減衰の曲線を選ぶ</h3><p>灰色の棒は、架空の解決事件${P.hist.n_offenders}人分（${P.hist.n_distances.toLocaleString('ja-JP')}件）の、拠点から犯行地点までの距離です（犯行行程距離）。これに合う曲線を3つから選んでください。どれも中央値は1.2 km です。</p><p class="note">${esc(NAMES[model])}：${esc(DESC[model])}</p>`;
+    if (step === 2) h = `<h3>② 1件目の犯行地点のまわりに広げる</h3><p>選んだ曲線の形で、1件目のまわりに拠点がありそうな場所の確率を広げます。色は確率の高い順に、全体の50%（濃い赤）、75%、90%を含む範囲です。</p><p class="small">曲線を変えて、形の違いを見てください。「負の指数」は犯行地点の真上がとがり、「バッファゾーン（強）」はドーナツ形になります。</p>`;
+    if (step === 3) h = `<h3>③ 犯行地点を1件ずつ足す</h3><p>犯行ごとの確率を平均します（加算型）。スライダーで足す件数を変えてください。</p><label for="p-k" class="counter"><b>${k}</b> / ${n}件</label><input type="range" id="p-k" min="1" max="${n}" step="1" value="${k}">`;
+    if (step === 4) {
+      const c = P.checks[model][rule];
+      h = `<h3>④ ${n}件すべてを合わせる</h3><div class="chips" role="group" aria-label="表示"><button data-v="map" aria-pressed="${!view3d}">平面</button><button data-v="3d" aria-pressed="${view3d}">3D</button></div><div class="chips" role="group" aria-label="合わせ方"><button data-r="add" aria-pressed="${rule === 'add'}">加算型（平均）</button><button data-r="prod" aria-pressed="${rule === 'prod'}">積型（かけ合わせ）</button></div><p class="small">加算型は犯行ごとの確率の平均です。積型はかけ合わせるので、すべての犯行地点から同時に近い場所ほど高くなります。</p><button class="btn" id="p-home" aria-pressed="${showHome}">${showHome ? '拠点を隠す' : '拠点を表示'}</button>` +
+        (showHome ? `<p class="note" style="margin-top:12px">拠点の区画までのサーチエリアは <b>${fmt(searchKm2(c), 2)} km²</b>（町全体の${fmt(searchKm2(c), 1)}%）、誤差距離は <b>${km(c.error_m)}</b> です。曲線や合わせ方を変えると、どう変わるでしょうか。</p>` : '');
+    }
+    el.innerHTML = h;
+    const kk = $('#p-k'); if (kk) kk.addEventListener('input', () => { k = +kk.value; $('label[for=p-k] b').textContent = k; draw(); });
+    $$('[data-v]', el).forEach(b => b.addEventListener('click', () => { view3d = b.dataset.v === '3d'; body(); draw(); }));
+    $$('[data-r]', el).forEach(b => b.addEventListener('click', () => { rule = b.dataset.r; body(); draw(); }));
+    const hb = $('#p-home'); if (hb) hb.addEventListener('click', () => { showHome = !showHome; body(); draw(); });
+    $$('#p-steps button').forEach(b => b.setAttribute('aria-current', +b.dataset.step === step ? 'step' : 'false'));
+    $$('#p-models button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === model));
+    $('#p-prev').disabled = step === 1; $('#p-next').disabled = step === 4;
+  }
+  const go = s => { step = Math.max(1, Math.min(4, s)); body(); draw(); };
+  $$('#p-steps button').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
+  $$('#p-models button').forEach(b => b.addEventListener('click', () => { model = b.dataset.m; body(); draw(); }));
+  $('#p-prev').addEventListener('click', () => go(step - 1));
+  $('#p-next').addEventListener('click', () => go(step + 1));
+  let drag = null, raf = 0;
+  cv3.addEventListener('pointerdown', e => { drag = e.clientX; cv3.setPointerCapture(e.pointerId); });
+  cv3.addEventListener('pointermove', e => { if (drag === null) return; theta += (e.clientX - drag) * 0.012; drag = e.clientX; if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); });
+  cv3.addEventListener('pointerup', () => { drag = null; });
+  cv3.addEventListener('pointercancel', () => { drag = null; });
+  const ro = new ResizeObserver(() => { if (step === 1 || view3d) draw(); }); ro.observe(box);
+  body();
+  return {show: draw};
+})();
+
+views.search = (() => {
+  const cases = D.search.cases;
+  let ci = 0, shown = 0, found = false, whole = 100, cmd = false, anim = 0;
+  const m = MapView($('#search-map'), {label: '確率の地図と、探した区画'});
+  const cs = () => cases[ci];
+  m.under = (g, m) => {
+    const c = cs(); cells(g, m, c.S, 0.72);
+    g.fillStyle = 'rgba(29,29,27,.5)';
+    for (let j = 0; j < shown; j++) { const [X, Y, a] = m.cell(c.ord[j]); g.fillRect(X, Y, a + 0.6, a + 0.6); }
+    if (found) { const [X, Y, a] = m.cell(c.home_cell); g.lineWidth = 3; g.strokeStyle = '#ffd23f'; g.strokeRect(X - 1, Y - 1, a + 2, a + 2); }
+  };
+  m.over = (g, m) => {
+    const c = cs();
+    if (found && cmd) { ring(g, m, c.cmd[0], c.cmd[1], c.cmd_dist_m, C.green, [7, 5], 0.08); shape(g, m.px(c.cmd[0]), m.py(c.cmd[1]), 'dia', C.green); }
+    if (found) {
+      const t = c.top[0]; g.beginPath(); g.moveTo(m.px(t[0]), m.py(t[1])); g.lineTo(m.px(c.home[0]), m.py(c.home[1]));
+      g.setLineDash([6, 5]); g.lineWidth = 2.2; g.strokeStyle = C.ink; g.stroke(); g.setLineDash([]);
+    }
+    c.crimes.forEach(([x, y], k) => crime(g, m, x, y, k + 1));
+    if (found) { star(g, m, ...c.top[0]); home(g, m, ...c.home); }
+  };
+  function render() {
+    const c = cs(), sa = shown * CELL_KM2;
+    $('#f-cells').textContent = shown.toLocaleString('ja-JP'); $('#f-area').textContent = fmt(sa, 2);
+    $$('#f-cases button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.c === ci));
+    $('#f-buttons').hidden = found;
+    $('#f-result').hidden = !found;
+    if (found) {
+      const area = searchKm2(c.samon);
+      $('#f-sa').textContent = fmt(area, 2) + ' km²'; $('#f-sa2').textContent = `${(c.samon.higher + 1).toLocaleString('ja-JP')}区画 × 0.04 km²`;
+      $('#f-err').textContent = km(c.samon.error_m);
+      $('#f-hit').textContent = fmt(area / whole * 100, whole === 100 ? 1 : 2) + '%'; $('#f-hit2').textContent = `探した面積 ÷ ${whole.toLocaleString('ja-JP')} km²`;
+      $$('#f-whole button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === whole));
+      $('#f-whole-note').textContent = whole === 100 ? '「もっと広い範囲」を押して、全体の面積を10倍にしてみてください。' : '全体の面積の決め方で、ヒットスコアは10分の1になりました。サーチエリアは同じです（p.15）。';
+      $('#f-note').textContent = ci === 0
+        ? `★は最も確率の高い区画です。拠点はそこから${km(c.samon.error_m)}離れていましたが、確率の高い順に${fmt(area, 2)} km²探したところで見つかりました。`
+        : `最も確率の高い区画（★）は5件のかたまりの中にあり、拠点から${km(c.samon.error_m)}も離れています（誤差距離は大きい）。それでも拠点は2つ目の山の中にあるので、サーチエリアは${fmt(area, 2)} km²で済みました。誤差距離だけで比べると、確率距離法を正しく評価できません（p.12）。`;
+      $('#f-cmd').setAttribute('aria-pressed', cmd); $('#f-cmd').textContent = cmd ? '空間分布法（CMD）の円を隠す' : '空間分布法（CMD）の円を表示';
+      $('#f-cmd-text').hidden = !cmd;
+      $('#f-cmd-text').textContent = `空間分布法では、最小距離中心（CMD、◆）を中心に、拠点までの距離（${km(c.cmd_dist_m)}）を半径とする円を探すことになり、その面積は ${fmt(c.cmd_area_km2, 2)} km² です（p.16）。確率距離法のサーチエリアは ${fmt(area, 2)} km² でした。`;
+    }
+    m.draw();
+  }
+  function reveal(nc) {
+    const c = cs();
+    shown = Math.min(shown + nc, c.home_pos + 1);
+    if (shown === c.home_pos + 1) found = true;
+    render();
+  }
+  $$('#f-buttons button').forEach(b => b.addEventListener('click', () => {
+    if (found) return;
+    if (b.dataset.n !== 'all') { reveal(+b.dataset.n); return; }
+    if (REDUCED) { reveal(1e9); return; }
+    cancelAnimationFrame(anim);
+    const tick = () => { reveal(2); if (!found) anim = requestAnimationFrame(tick); };
+    anim = requestAnimationFrame(tick);
+  }));
+  const reset = () => { cancelAnimationFrame(anim); shown = 0; found = false; cmd = false; whole = 100; render(); };
+  $$('#f-cases button').forEach(b => b.addEventListener('click', () => { ci = +b.dataset.c; reset(); }));
+  $$('#f-whole button').forEach(b => b.addEventListener('click', () => { whole = +b.dataset.w; render(); }));
+  $('#f-cmd').addEventListener('click', () => { cmd = !cmd; render(); });
+  $('#f-reset').addEventListener('click', reset);
+  render();
+  return {show: () => m.draw()};
+})();
+
+// ---------------------------------------------------------------- routing
+const ROUTES = ['home', 'circle', 'sds', 'pds', 'search'];
+function route() {
+  const name = ROUTES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  for (const r of ROUTES) $('#v-' + r).hidden = r !== name;
+  $('#back').hidden = name === 'home';
+  views[name].show();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+$('#ver').textContent = $('#ver2').textContent = D.meta.samon;
+$('#loading').hidden = true;
+route();
+}
+load().then(init).catch(err => { $('#loading').textContent = 'データを読み込めませんでした。ページを開き直してください。'; console.error(err); });
+}
+</script>
+</body>
+</html>
