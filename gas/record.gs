@@ -96,4 +96,5 @@ function setup() {
   if (!sum) sum = ss.insertSheet(SUMMARY);
   sum.getRange('A1').setFormula(
     '=IFERROR(QUERY(' + SHEET + '!A:D,"select B, min(A) where D = \'完了\' and B is not null group by B pivot C",1),"まだ完了の記録がありません")');
+  sum.getRange('B:Z').setNumberFormat('yyyy/mm/dd hh:mm:ss');   // QUERY の結果は時刻の書式を引き継がない
 }
