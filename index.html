@@ -37,6 +37,15 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px}
 .nextnav .btn{display:inline-flex;align-items:center;text-decoration:none}
 .card.done .go{color:var(--ok);font-weight:800}
 .mapbox,#circle-done{scroll-margin-top:72px}
+.who{font-size:14px;color:var(--muted);margin:12px 0 0}
+.who b{color:var(--ink);letter-spacing:.04em}
+.who a{color:var(--ink);font-weight:700;white-space:nowrap}
+.idform{max-width:560px}
+.idform label{display:block;margin-bottom:6px}
+.idform input{font:inherit;font-size:22px;font-weight:700;letter-spacing:.06em;width:100%;min-height:52px;padding:6px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
+.idform .err{color:var(--ng);font-weight:700;margin:8px 0 0}
+.idform .big{font-size:32px;font-weight:800;letter-spacing:.08em;margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 main{padding-block:20px 40px}
 h1{font-size:clamp(30px,6.4vw,46px);line-height:1.12;letter-spacing:-.01em;margin:0 0 10px;font-weight:800}
 h2{font-size:clamp(22px,4.6vw,28px);line-height:1.25;margin:0 0 6px;font-weight:800}
@@ -105,7 +114,26 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
 <header class="top"><div class="wrap"><a class="brand" href="#">地理的プロファイリング体験</a><span class="tag">試作版</span></div></header>
 <nav class="jump" aria-label="体験の切り替え"><div class="wrap"><a href="#" data-r="home">一覧</a><a href="#circle" data-r="circle">1<span class="lbl"> サークル仮説</span><span class="ok" aria-hidden="true">✓</span></a><a href="#sds" data-r="sds">2<span class="lbl"> 空間分布法</span><span class="ok" aria-hidden="true">✓</span></a><a href="#pds" data-r="pds">3<span class="lbl"> 確率距離法</span><span class="ok" aria-hidden="true">✓</span></a><a href="#search" data-r="search">4<span class="lbl"> 拠点を探す</span><span class="ok" aria-hidden="true">✓</span></a></div></nav>
 <main class="wrap">
+  <p class="who" id="who"><span id="who-text"></span>　<span id="who-state"></span>　<a href="#id" id="who-link"></a></p>
   <p id="loading">データを読み込み中…</p>
+
+  <section id="v-id" hidden>
+    <h1>学籍番号を<br>入れてください</h1>
+    <p class="lead">体験を始める前に、学籍番号を入れます。授業の記録のため、学籍番号と、体験を開いた・終えた時刻と結果を、先生のGoogleスプレッドシートに送ります。名前など、ほかの情報は送りません。</p>
+    <div class="panel idform">
+      <div id="id-enter">
+        <label for="sid"><b>学籍番号（半角の英数字）</b></label>
+        <input id="sid" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="16" enterkeyhint="next">
+        <p class="err" id="sid-err" hidden></p>
+        <div class="row"><button class="btn primary" id="sid-next">次へ</button></div>
+      </div>
+      <div id="id-confirm" hidden>
+        <p>この学籍番号で記録します。合っていますか？</p>
+        <p class="big" id="sid-show"></p>
+        <div class="row"><button class="btn primary" id="sid-yes">はい、始めます</button><button class="btn" id="sid-fix">直す</button></div>
+      </div>
+    </div>
+  </section>
 
   <section id="v-home" hidden>
     <h1>犯行地点から、<br>拠点をさがす</h1>
@@ -119,7 +147,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
         <a class="card" href="#search"><span class="no">4</span><h3>拠点を探す</h3><span class="go">→</span><p>確率の高い区画から探し、誤差距離・サーチエリア・ヒットスコアを比べる <span class="cite">p.9–17</span></p></a>
         <details>
           <summary>このページについて</summary>
-          <p class="small">町も事件も架空です。実在の場所・事件・人物とは関係ありません。数値はすべて、地理的プロファイリングのソフト samon（<span id="ver"></span>）で前もって計算したものです。このページは何も送信せず、地図につけた印もこの端末の中だけで使います。</p>
+          <p class="small">町も事件も架空です。実在の場所・事件・人物とは関係ありません。数値はすべて、地理的プロファイリングのソフト samon（<span id="ver"></span>）で前もって計算したものです。このページが送るのは、入力した学籍番号と、体験を開いた・終えた時刻と結果だけです（授業の記録のため、先生のGoogleスプレッドシートに送ります）。地図につけた印などは送りません。</p>
           <p class="small">架空の犯人は、拠点からの距離が「バッファゾーン（弱）」の曲線（ガンマ分布、中央値1.2 km）に従い、方向はでたらめに犯行をするように作っています。地図の区画は200 m 四方で、町全体（10 km 四方、100 km²）で2,500区画です。</p>
           <p class="small">サーチエリアは、拠点のある区画も含めて、探した区画の面積の合計です。samon の検証では拠点の区画を半分と数えるため、0.02 km² 小さくなります。</p>
         </details>
@@ -244,7 +272,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
     </div>
   </section>
 </main>
-<footer><div class="wrap">架空の町・架空の事件による教育用の試作です。実在の事件の分析には使えません。計算：samon <span id="ver2"></span>（前もって計算した値）。このページは何も送信しません。</div></footer>
+<footer><div class="wrap">架空の町・架空の事件による教育用の試作です。実在の事件の分析には使えません。計算：samon <span id="ver2"></span>（前もって計算した値）。送るのは学籍番号と体験の進み具合だけです。</div></footer>
 
 <script>
 {
@@ -466,16 +494,68 @@ const views = {};
 function bringMap(el) { if (el.getBoundingClientRect().top < 70) el.scrollIntoView({block: 'start', behavior: REDUCED ? 'auto' : 'smooth'}); }
 // ---------------------------------------------------------------- progress
 const EX = [['circle', 'サークル仮説'], ['sds', '空間分布法'], ['pds', '確率距離法'], ['search', '拠点を探す']];
-const progress = {opened: new Set(), done: new Map()};
+// ---------------------------------------------------------------- the record for the teacher
+// The student number, and when each exercise was opened and finished with its result, go to the
+// teacher's Google spreadsheet (its web app, ENDPOINT). Unsent records wait on this device and are
+// sent again until the spreadsheet takes them.
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwVjWwjUs6-pwUs1r-p5PWVmzuUR2MdNvwPWmOVYhWTun7DPNTme6NxRQMKu9N0WZTdFQ/exec';
+const PAGE_V = '2026-12-13';
+const ID_RE = /^[0-9A-Z]{5,12}$/;
+const STORE = 'samon-taiken-v1';
+const store = (() => {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { s = null; }
+  s = s && typeof s === 'object' ? s : {};
+  if (!s.device) s.device = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  s.prog = s.prog || {}; s.queue = Array.isArray(s.queue) ? s.queue : []; s.seq = s.seq || 0;
+  return s;
+})();
+function save() { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* private window: kept while the page is open */ } }
+const normId = v => String(v || '').normalize('NFKC').replace(/[\s\-ー－]/g, '').toUpperCase();
+const mine = () => (store.prog[store.id] = store.prog[store.id] || {opened: [], done: {}});
+let sending = false, wait = 2000, timer = 0;
+function setState() {
+  const n = store.queue.length;
+  $('#who-state').textContent = !store.id ? '' : !ENDPOINT ? '（記録先の準備中）' : n ? `記録：送信待ち ${n}件` : '記録：送信済み ✓';
+}
+function showWho() {
+  $('#who-text').innerHTML = store.id ? `学籍番号 <b>${esc(store.id)}</b>` : '学籍番号：まだ入れていません';
+  $('#who-link').textContent = store.id ? '番号を直す' : '入れる';
+  setState();
+}
+function enqueue(type, ex, result = '') {
+  if (!store.id) return;
+  store.seq += 1;
+  store.queue.push({k: `${store.device}-${store.seq}`, id: store.id, type, ex, t: Date.now(), result});
+  save(); setState(); flush();
+}
+async function flush() {
+  if (!ENDPOINT || sending || !store.queue.length) return;
+  sending = true; clearTimeout(timer);
+  const batch = store.queue.slice(0, 20);
+  let ok = false;
+  try {
+    const res = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify({device: store.device, v: PAGE_V, items: batch})});
+    const out = await res.json();
+    if (out && out.ok) {
+      const gone = new Set(Array.isArray(out.keys) ? out.keys : batch.map(x => x.k));
+      store.queue = store.queue.filter(x => !gone.has(x.k)); save(); ok = true;
+    }
+  } catch (e) { /* offline or busy: tried again below */ }
+  sending = false; wait = ok ? 2000 : Math.min(wait * 2, 60000); setState();
+  if (store.queue.length) timer = setTimeout(flush, ok ? 300 : wait);
+}
+addEventListener('online', flush);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
 function showProgress() {
   EX.forEach(([r, name], j) => {
-    const done = progress.done.has(r);
+    const done = Boolean(store.id && mine().done[r]);
     const a = $(`.jump a[data-r="${r}"]`); a.classList.toggle('done', done); a.setAttribute('aria-label', `${j + 1} ${name}${done ? '（終わった）' : ''}`);
     const c = $(`.card[href="#${r}"]`); c.classList.toggle('done', done); c.querySelector('.go').textContent = done ? '✓' : '→';
   });
 }
-function markOpened(r) { if (progress.opened.has(r)) return; progress.opened.add(r); }
-function markDone(r, detail = {}) { if (progress.done.has(r)) return; progress.done.set(r, {at: Date.now(), ...detail}); showProgress(); }
+function markOpened(r) { if (!store.id) return; const p = mine(); if (p.opened.includes(r)) return; p.opened.push(r); save(); enqueue('start', r); }
+function markDone(r, result = '') { if (!store.id) return; const p = mine(); if (p.done[r]) return; p.done[r] = Date.now(); save(); showProgress(); enqueue('done', r, result); }
 function init() {
 
 views.home = (() => {
@@ -546,7 +626,7 @@ views.circle = (() => {
   $('#c-next').addEventListener('click', () => {
     if (i < Q.length - 1) { start(i + 1); bringMap($('#circle-map')); return; }
     $('#circle-play').hidden = true; $('#circle-done').hidden = false;
-    markDone('circle', {pair: nPair, judge: nJudge, of: Q.length});
+    markDone('circle', `最も離れた2件 ${nPair}/${Q.length}・円の中か外か ${nJudge}/${Q.length}`);
     $('#c-score').innerHTML = `<div class="fig1"><span>最も離れた2件</span><b>${nPair} / ${Q.length}</b></div><div class="fig1"><span>円の中か外か</span><b>${nJudge} / ${Q.length}</b></div>`;
     $('#circle-done').scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest'});
   });
@@ -587,7 +667,7 @@ views.sds = (() => {
     if (phase === 'reveal') {
       const d = Math.hypot(guess[0] - q.home[0], guess[1] - q.home[1]);
       errs[r] = Math.round(d);
-      if (Object.keys(errs).length === R.length) markDone('sds', {guess_error_m: R.map((_, j) => errs[j])});
+      if (Object.keys(errs).length === R.length) markDone('sds', '予想と拠点の距離 ' + R.map((_, j) => km(errs[j])).join('・'));
       const rows = [{k: 'guess', dist: d, area: Math.PI * d * d / 1e6}, ...['circle_centre', 'cmd', 'mean', 'median'].map(k => ({k, dist: q.dist[k], area: q.area[k]}))];
       rows.sort((a, b) => a.dist - b.dist);
       const rank = rows.findIndex(x => x.k === 'guess') + 1;
@@ -678,7 +758,7 @@ views.pds = (() => {
     $$('#p-models button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === model));
     $('#p-prev').disabled = step === 1; $('#p-next').disabled = step === 4;
   }
-  const go = s => { step = Math.max(1, Math.min(4, s)); if (step === 4) markDone('pds', {model}); body(); draw(); };
+  const go = s => { step = Math.max(1, Math.min(4, s)); if (step === 4) markDone('pds', '曲線：' + NAMES[model]); body(); draw(); };
   $$('#p-steps button').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
   $$('#p-models button').forEach(b => b.addEventListener('click', () => { model = b.dataset.m; body(); draw(); }));
   $('#p-prev').addEventListener('click', () => go(step - 1));
@@ -764,12 +844,33 @@ views.search = (() => {
 })();
 
 // ---------------------------------------------------------------- routing
-const ROUTES = ['home', 'circle', 'sds', 'pds', 'search'];
+const ROUTES = ['home', 'id', 'circle', 'sds', 'pds', 'search'];
+let after = 'home', last = 'home';
+views.id = {show: () => {
+  $('#sid').value = store.id || ''; $('#sid-err').hidden = true;
+  $('#id-enter').hidden = false; $('#id-confirm').hidden = true;
+}};
+$('#sid-next').addEventListener('click', () => {
+  const v = normId($('#sid').value);
+  if (!ID_RE.test(v)) { $('#sid-err').textContent = '学籍番号を半角の英数字で入れてください（5〜12文字）。'; $('#sid-err').hidden = false; return; }
+  $('#sid-err').hidden = true; $('#sid-show').textContent = v;
+  $('#id-enter').hidden = true; $('#id-confirm').hidden = false;
+});
+$('#sid').addEventListener('keydown', e => { if (e.key === 'Enter') $('#sid-next').click(); });
+$('#sid-fix').addEventListener('click', () => { $('#id-enter').hidden = false; $('#id-confirm').hidden = true; $('#sid').focus(); });
+$('#sid-yes').addEventListener('click', () => {
+  store.id = $('#sid-show').textContent; save(); showWho(); showProgress();
+  const to = after; after = 'home';
+  location.hash = to === 'home' ? '' : to;
+});
 function route() {
   const name = ROUTES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  if (!store.id && name !== 'home' && name !== 'id') { after = name; location.replace('#id'); return; }
+  if (name === 'id' && after === 'home' && last !== 'id') after = last;   // back to where the number was changed
+  last = name;
   for (const r of ROUTES) $('#v-' + r).hidden = r !== name;
   $$('.jump a').forEach(a => { if (a.dataset.r === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if (name !== 'home') markOpened(name);
+  if (EX.some(([r]) => r === name)) markOpened(name);
   views[name].show();
   window.scrollTo(0, 0);
 }
@@ -784,7 +885,7 @@ EX.forEach(([r], j) => {
   }
   $('#v-' + r).append(nav);
 });
-showProgress();
+showProgress(); showWho(); flush();
 $('#ver').textContent = $('#ver2').textContent = D.meta.samon;
 $('#loading').hidden = true;
 route();
