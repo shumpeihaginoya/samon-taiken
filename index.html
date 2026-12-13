@@ -113,6 +113,17 @@ summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:
 textarea{font:inherit;font-size:16px;width:100%;min-height:10em;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical}
 label.q{display:block;font-weight:700;margin:0 0 6px}
 hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.pbar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--ok);border-radius:999px;transition:width .3s}
+.card .pg{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin-top:8px}
+.card .pg .pct{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.card .pg .pd{grid-column:1 / -1;font-size:13px;color:var(--muted)}
+.overall{padding:14px 16px;border-radius:14px;background:var(--panel)}
+.overall .ovh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.overall .ovh span{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.overall p{margin:8px 0 0}
+.flash{background:var(--panel);border-left:5px solid var(--ok);border-radius:10px;padding:10px 14px;font-weight:700;margin:4px 0 14px}
+@media (prefers-reduced-motion:reduce){.pbar i{transition:none}}
 footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;color:var(--muted)}
 #loading{padding:40px 0;font-weight:700}
 @media(max-width:600px){table{font-size:14px}th,td{padding:7px 4px}.fig1 b{font-size:21px}}
@@ -145,14 +156,16 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
   </section>
 
   <section id="v-home" hidden>
+    <p class="flash" id="flash" role="status" hidden></p>
     <h1>犯罪の起きる場所と、<br>犯人の拠点</h1>
     <p class="lead">架空の町「砂紋町」で、地理的プロファイリングの考え方を3つの課題で試します。犯罪が起きやすい場所の理論から始めて、犯行地点の分布から拠点を考える2つの方法に進みます。</p>
     <div class="grid">
       <div class="mapbox" id="home-map"></div>
       <div class="cards">
-        <a class="card" href="#cpt"><span class="no">1</span><h3>犯罪パターン理論：犯罪が起きやすい場所</h3><span class="go">→</span><p>3人の犯人の活動拠点と経路から、自転車盗が起きそうな場所をすべて選ぶ</p></a>
-        <a class="card" href="#sds"><span class="no">2</span><h3>空間分布法：円・凸包・最小距離中心</h3><span class="go">→</span><p>サークル仮説・凸包・最小距離中心の問題を5問ずつ解く <span class="cite">p.2–5</span></p></a>
-        <a class="card" href="#pds"><span class="no">3</span><h3>確率距離法：3つの関数を比べる</h3><span class="go">→</span><p>犯行地点を20か所置き、3つの確率距離関数の地図とヒットスコアを比べて、特徴を書く <span class="cite">p.6–8</span></p></a>
+        <div class="overall"><div class="ovh"><b>進み具合</b><span id="all-pct">0%</span></div><div class="pbar"><i id="all-bar"></i></div><p class="small" id="all-note" hidden></p></div>
+        <a class="card" href="#cpt"><span class="no">1</span><h3>犯罪パターン理論：犯罪が起きやすい場所</h3><span class="go">→</span><p>3人の犯人について、活動空間の上で自転車盗が起きそうな場所をすべて選ぶ</p><div class="pg"><div class="pbar"><i></i></div><span class="pct">0%</span><span class="pd"></span></div></a>
+        <a class="card" href="#sds"><span class="no">2</span><h3>空間分布法：円・凸包・最小距離中心</h3><span class="go">→</span><p>サークル仮説・凸包・最小距離中心の問題を5問ずつ解く <span class="cite">p.2–5</span></p><div class="pg"><div class="pbar"><i></i></div><span class="pct">0%</span><span class="pd"></span></div></a>
+        <a class="card" href="#pds"><span class="no">3</span><h3>確率距離法：3つの関数を比べる</h3><span class="go">→</span><p>犯行地点を20か所置き、3つの確率距離関数の地図とヒットスコアを比べて、特徴を書く <span class="cite">p.6–8</span></p><div class="pg"><div class="pbar"><i></i></div><span class="pct">0%</span><span class="pd"></span></div></a>
         <details>
           <summary>このページについて</summary>
           <p class="small">町も犯人も架空です。実在の場所・事件・人物とは関係ありません。課題２の円・最小距離中心・拠点型と通勤型の判定は、地理的プロファイリングのソフト samon（<span id="ver"></span>）で前もって計算したものです。課題３の地図は、置いた点からこのページの中で計算します。</p>
@@ -165,7 +178,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
 
   <section id="v-cpt" hidden>
     <h2>犯罪パターン理論：自転車盗が起きやすい場所</h2>
-    <p class="small">犯罪パターン理論（Brantingham &amp; Brantingham）では、人はふだん行き来する場所（ノード：自宅・職場や学校・よく行く場所）と、その間の経路（パス）をよく知っていると考えます。ノードとパスが<b>活動空間</b>、そのまわりのよく知っている範囲が<b>意識空間</b>です。犯罪は、犯人の意識空間と標的（犯行の対象）が重なる所で起きやすくなります。この課題の標的は、駐輪場の自転車です。</p>
+    <p class="small">犯罪パターン理論（Brantingham &amp; Brantingham）では、人がふだん行き来する場所（ノード：自宅・職場や学校・よく行く場所）と、その間の経路（パス）を<b>活動空間</b>、そのまわりのよく知っている範囲を<b>意識空間</b>と呼びます。犯罪は、犯人がよく知っている所のうち、標的（犯行の対象）がある所で起きやすいと考えます。この課題では、犯人の活動空間の上で犯行が起きそうな場所を選びます。犯行は自転車盗で、標的は駐輪場の自転車です。</p>
     <div class="grid">
       <div class="stick"><div class="mapbox" id="cpt-map"></div><div class="legend" id="k-legend"></div></div>
       <div class="panel">
@@ -173,13 +186,13 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
         <div id="k-play">
           <h3 id="k-head"></h3>
           <p id="k-text"></p>
-          <p><b>この犯人が自転車を盗みそうな場所を、A〜Jからすべて選んでください。</b><span class="small">地図の記号か、下のボタンを押すと選べます。</span></p>
+          <p><b>この犯人が、活動空間（ノードとパス）の上で犯行に及ぶ可能性がある場所を、A〜Jからすべて選んでください。</b><span class="small">地図の記号か、下のボタンを押すと選べます。</span></p>
           <div class="cands" id="k-cands"></div>
           <div class="row" id="k-checkrow"><button class="btn primary" id="k-check">答え合わせ</button><span class="small" id="k-picked"></span></div>
           <div id="k-result" hidden>
             <hr>
             <p class="verdict" id="k-verdict"></p>
-            <p class="small">地図の薄い色の範囲が、この犯人の意識空間です（ノードから400 m、パスから300 m の範囲として描いています）。</p>
+            <p class="small">正解は、活動空間（ノードとパス）の上にあり、標的（自転車）がある場所です。地図の薄い色の帯は、活動空間のまわりのよく知っている範囲（意識空間）の目安です（ノードから400 m、パスから300 m として描いています）。</p>
             <ul class="reasons" id="k-why"></ul>
             <div class="row"><button class="btn primary" id="k-next"></button><button class="btn" id="k-retry">選び直す</button></div>
           </div>
@@ -187,7 +200,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
         <div id="k-done" hidden>
           <h3>3人とも終わりました</h3>
           <div class="figs" id="k-score"></div>
-          <div class="row" style="margin-top:0"><button class="btn" id="k-all" aria-pressed="false">3人の意識空間を重ねて見る</button></div>
+          <div class="row" style="margin-top:0"><button class="btn" id="k-all" aria-pressed="false">3人の活動空間を重ねて見る</button></div>
           <p style="margin-top:12px">同じ場所でも、犯人によって起きやすさが変わります。たとえば東砂紋駅（C）は、犯人1には毎日通る駅ですが、犯人3にはふだん行かない場所です。犯罪の起きる場所は、標的の多さだけでなく、犯人の活動空間によって決まります。</p>
           <p>そのため、犯行地点の分布には犯人の活動空間が表れます。犯行地点から、犯人の活動拠点（自宅など）を推定できると考えるのが、地理的プロファイリングの前提です。</p>
           <div class="row"><button class="btn" id="k-again">もう一度はじめから</button></div>
@@ -269,7 +282,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
     </div>
   </section>
 </main>
-<footer><div class="wrap">架空の町・架空の犯人による教育用の試作です。実在の事件の分析には使えません。課題２の値は samon <span id="ver2"></span> で前もって計算し、課題３の地図はこのページの中で計算しています。送るのは学籍番号と課題の進み具合・結果、課題３の回答だけです。</div></footer>
+<footer><div class="wrap">架空の町・架空の犯人による教育用の試作です。実在の事件の分析には使えません。課題２の値は samon <span id="ver2"></span> で前もって計算し、課題３の地図はこのページの中で計算しています。送るのは学籍番号と課題の進み具合・結果、課題３の回答だけです。解いている途中の答えは、再読み込みしても消えないように、この端末のブラウザーの中に残します。</div></footer>
 
 <script>
 {
@@ -517,7 +530,7 @@ const EX = [['cpt', '犯罪パターン理論'], ['sds', '空間分布法'], ['p
 // teacher's Google spreadsheet (its web app, ENDPOINT). Unsent records wait on this device and are
 // sent again until the spreadsheet takes them.
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwVjWwjUs6-pwUs1r-p5PWVmzuUR2MdNvwPWmOVYhWTun7DPNTme6NxRQMKu9N0WZTdFQ/exec';
-const PAGE_V = '2026-12-13.2';
+const PAGE_V = '2026-12-13.3';
 const ID_RE = /^[0-9A-Z]{5,12}$/;
 const STORE = 'samon-taiken-v2';
 const store = (() => {
@@ -566,11 +579,16 @@ async function flush() {
 addEventListener('online', flush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
 function showProgress() {
+  let sum = 0;
   EX.forEach(([r, name], j) => {
-    const done = Boolean(store.id && mine().done[r]);
+    const done = Boolean(store.id && mine().done[r]), [pc, what] = progressOf(r); sum += pc;
     const a = $(`.jump a[data-r="${r}"]`); a.classList.toggle('done', done); a.setAttribute('aria-label', `${j + 1} ${name}${done ? '（終わった）' : ''}`);
     const c = $(`.card[href="#${r}"]`); c.classList.toggle('done', done); c.querySelector('.go').textContent = done ? '✓' : '→';
+    c.querySelector('.pg i').style.width = pc + '%'; c.querySelector('.pct').textContent = pc + '%'; c.querySelector('.pd').textContent = what;
   });
+  const all = Math.round(sum / EX.length);
+  $('#all-pct').textContent = all + '%'; $('#all-bar').style.width = all + '%';
+  $('#all-note').hidden = Boolean(store.id); $('#all-note').textContent = '学籍番号を入れて課題を始めると、進み具合がこの端末に記録されます。';
 }
 function markOpened(r) { if (!store.id) return; const p = mine(); if (p.opened.includes(r)) return; p.opened.push(r); save(); enqueue('start', r); }
 // the first time an exercise is finished; `again` sends a later result too (課題３'s answer can be sent again)
@@ -580,6 +598,21 @@ function markDone(r, result = '', again = false) {
   if (!p.done[r]) { p.done[r] = Date.now(); save(); showProgress(); }
   enqueue('done', r, result);
 }
+// what the student has done in each exercise, kept on this device for the number in use
+function pst(ex) { if (!store.id) return {}; const p = mine(); p.state = p.state || {}; return (p.state[ex] = p.state[ex] || {}); }
+const answered = s => (Array.isArray(s.res) ? s.res : []).reduce((a, r) => a + Object.keys(r || {}).length, 0);
+const PROG = {
+  cpt: s => [Math.round(100 * (s.checked || []).filter(Boolean).length / 3), `答え合わせ ${(s.checked || []).filter(Boolean).length} / 3人`],
+  sds: s => [Math.round(100 * answered(s) / 15), `解いた問題 ${answered(s)} / 15問`],
+  pds: s => s.phase === 'result' ? [60, '計算まで（回答はまだ）'] : [Math.round(40 * Math.min(20, (s.pts || []).length) / 20), `置いた点 ${Math.min(20, (s.pts || []).length)} / 20`],
+};
+function progressOf(ex) {
+  if (!store.id) return [0, ''];
+  const p = mine(); if (p.done[ex]) return [100, ex === 'pds' ? '回答を送りました' : '終わりました'];
+  return PROG[ex](((p.state || {})[ex]) || {});
+}
+const hm = t => new Date(t).toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit'});
+let flashNext = '';
 function init() {
 const P3 = D.pds3, FN = makeFns(P3), FKEYS = ['linear', 'negexp', 'trunc'];
 
@@ -589,14 +622,13 @@ views.home = (() => {
   const v = field(D.example.crimes, FN.negexp.f), img = bandImage(bands(v, all, [0.02, 0.06, 0.15]).band);
   m.under = (g, m) => drawBands(g, m, img);
   m.over = (g, m) => D.example.crimes.forEach(([x, y], k) => crime(g, m, x, y, k + 1));
-  return {show: () => m.draw()};
+  return {show: () => { m.draw(); showProgress(); const f = $('#flash'); f.textContent = flashNext; f.hidden = !flashNext; flashNext = ''; }};
 })();
 
 // ================================================================ 課題１ 犯罪パターン理論
 views.cpt = (() => {
   const K = D.cpt, O = K.offenders, L = K.cands.map(c => c[0]);
-  const st = O.map(() => ({sel: new Set(), checked: false}));
-  let oi = 0, showAll = false;
+  let st = O.map(() => ({sel: new Set(), checked: false})), oi = 0, showAll = false, loadedFor = null;
   const m = MapView($('#cpt-map'), {label: '犯人の活動拠点・経路と、自転車盗の候補の場所', onTap: (x, y) => {
     if (st[oi].checked || !$('#k-done').hidden) return;
     let best = -1, bd = Infinity;
@@ -683,7 +715,17 @@ views.cpt = (() => {
   const chips = $('#k-offs');
   chips.innerHTML = O.map((o, j) => `<button data-o="${j}">${esc(o.name)}<span class="ok" hidden> ✓</span></button>`).join('');
   $('#k-cands').innerHTML = K.cands.map(([lt, name, , , bikes]) => `<button data-l="${lt}" aria-pressed="false"><span class="lt${bikes ? '' : ' none'}">${lt}</span><span>${esc(name)}</span></button>`).join('');
-  function toggle(lt) { const s = st[oi].sel; if (s.has(lt)) s.delete(lt); else s.add(lt); render(); }
+  function toggle(lt) { const s = st[oi].sel; if (s.has(lt)) s.delete(lt); else s.add(lt); persist(); render(); }
+  function load() {
+    loadedFor = store.id; const s = pst('cpt');
+    st = O.map((_, j) => ({sel: new Set(((s.sel || [])[j] || []).filter(l => L.includes(l))), checked: Boolean((s.checked || [])[j])}));
+    showAll = false;
+    const all = st.every(x => x.checked);
+    oi = all ? 0 : st.findIndex(x => !x.checked);
+    $('#k-play').hidden = all; $('#k-done').hidden = !all;
+    if (all) { doneView(); sendDone(); }
+  }
+  function persist() { const s = pst('cpt'); s.sel = st.map(x => [...x.sel]); s.checked = st.map(x => x.checked); save(); showProgress(); }
   function score(j) {
     const o = O[j], s = st[j].sel, likely = L.filter(l => o.ans[l].likely);
     return {need: likely.length, hit: likely.filter(l => s.has(l)).length, extra: [...s].filter(l => !o.ans[l].likely).length};
@@ -703,39 +745,47 @@ views.cpt = (() => {
     $('#k-result').hidden = !s.checked;
     if (s.checked) {
       const r = score(oi), perfect = r.hit === r.need && r.extra === 0;
-      $('#k-verdict').textContent = perfect ? '全部正解' : `起きやすい${r.need}か所のうち${r.hit}か所を選べました` + (r.extra ? `（選ばなくてよい場所を${r.extra}か所選んでいます）` : '');
+      $('#k-verdict').textContent = perfect ? '全部正解' : `正解の${r.need}か所のうち${r.hit}か所を選べました` + (r.extra ? `（選ばなくてよい場所を${r.extra}か所選んでいます）` : '');
       $('#k-verdict').className = 'verdict ' + (perfect ? 'ok' : 'ng');
       $('#k-why').innerHTML = K.cands.map(([lt, name]) => {
         const a = o.ans[lt], picked = s.sel.has(lt);
         const tag = picked && !a.likely ? '<span class="tag2 ng">選びすぎ</span>' : !picked && a.likely ? '<span class="tag2 miss">見落とし</span>' : '';
-        return `<li><span class="mk ${a.likely ? 'y' : 'n'}">${a.likely ? '○' : '×'}</span><span><b>${lt} ${esc(name)}</b>${tag}<br>${esc(a.why)}<br><span class="small">${a.likely ? '→ 起きやすい' : a.in ? '→ 意識空間の中だが、標的がない' : '→ 意識空間の外'}</span></span></li>`;
+        return `<li><span class="mk ${a.likely ? 'y' : 'n'}">${a.likely ? '○' : '×'}</span><span><b>${lt} ${esc(name)}</b>${tag}<br>${esc(a.why)}<br><span class="small">${a.likely ? '→ 活動空間の上にあり、標的（自転車）がある' : a.in ? '→ 活動空間の上だが、標的（自転車）がない' : '→ 活動空間の上ではない'}</span></span></li>`;
       }).join('');
       $('#k-next').textContent = done ? 'まとめを見る' : oi < O.length - 1 && !st[oi + 1].checked ? `次の犯人へ（${O[oi + 1].name}）` : 'まだの犯人へ';
     }
     m.draw();
   }
+  function doneView() {
+    const rs = O.map((_, j) => score(j));
+    $('#k-score').innerHTML = rs.map((r, j) => `<div class="fig1"><span>${esc(O[j].name)}</span><b>${r.hit} / ${r.need}</b><span>${r.extra ? `選びすぎ ${r.extra}` : '選びすぎ なし'}</span></div>`).join('');
+    $('#k-all').setAttribute('aria-pressed', 'false'); $('#k-all').textContent = '3人の活動空間を重ねて見る';
+    return rs;
+  }
+  // finished once all three offenders are checked; sent the first time only
+  function sendDone() {
+    if (!st.every(x => x.checked)) return;
+    markDone('cpt', O.map((_, j) => score(j)).map((r, j) => `${O[j].name} ${r.hit}/${r.need}・選びすぎ${r.extra}`).join('｜'));
+  }
   function finish() {
     showAll = false;
     $('#k-play').hidden = true; $('#k-done').hidden = false;
-    const rs = O.map((_, j) => score(j));
-    $('#k-score').innerHTML = rs.map((r, j) => `<div class="fig1"><span>${esc(O[j].name)}</span><b>${r.hit} / ${r.need}</b><span>${r.extra ? `選びすぎ ${r.extra}` : '選びすぎ なし'}</span></div>`).join('');
-    $('#k-all').setAttribute('aria-pressed', 'false'); $('#k-all').textContent = '3人の意識空間を重ねて見る';
-    markDone('cpt', rs.map((r, j) => `${O[j].name} ${r.hit}/${r.need}・選びすぎ${r.extra}`).join('｜'));
+    doneView(); sendDone();
     render(); bringPanel($('#k-done'));
   }
   $$('#k-cands button').forEach(b => b.addEventListener('click', () => { if (!st[oi].checked) toggle(b.dataset.l); }));
   $$('button', chips).forEach(b => b.addEventListener('click', () => { oi = +b.dataset.o; showAll = false; $('#k-play').hidden = false; $('#k-done').hidden = true; render(); }));
-  $('#k-check').addEventListener('click', () => { st[oi].checked = true; render(); bringPanel($('#k-result')); });
-  $('#k-retry').addEventListener('click', () => { st[oi].checked = false; st[oi].sel.clear(); render(); });
+  $('#k-check').addEventListener('click', () => { st[oi].checked = true; persist(); sendDone(); render(); bringPanel($('#k-result')); });
+  $('#k-retry').addEventListener('click', () => { st[oi].checked = false; st[oi].sel.clear(); persist(); render(); });
   $('#k-next').addEventListener('click', () => {
     if (st.every(x => x.checked)) { finish(); return; }
     const j = [...O.keys()].find(j => j > oi && !st[j].checked) ?? [...O.keys()].find(j => !st[j].checked);
     oi = j; render(); bringMap($('#cpt-map'));
   });
-  $('#k-all').addEventListener('click', () => { showAll = !showAll; $('#k-all').setAttribute('aria-pressed', showAll); $('#k-all').textContent = showAll ? '重ねるのをやめる' : '3人の意識空間を重ねて見る'; m.draw(); if (showAll) bringMap($('#cpt-map')); });
-  $('#k-again').addEventListener('click', () => { st.forEach(x => { x.sel.clear(); x.checked = false; }); oi = 0; showAll = false; $('#k-play').hidden = false; $('#k-done').hidden = true; render(); bringMap($('#cpt-map')); });
+  $('#k-all').addEventListener('click', () => { showAll = !showAll; $('#k-all').setAttribute('aria-pressed', showAll); $('#k-all').textContent = showAll ? '重ねるのをやめる' : '3人の活動空間を重ねて見る'; m.draw(); if (showAll) bringMap($('#cpt-map')); });
+  $('#k-again').addEventListener('click', () => { st.forEach(x => { x.sel.clear(); x.checked = false; }); persist(); oi = 0; showAll = false; $('#k-play').hidden = false; $('#k-done').hidden = true; render(); bringMap($('#cpt-map')); });
   render();
-  return {show: () => m.draw()};
+  return {show: () => { if (loadedFor !== store.id) { load(); render(); } m.draw(); }};
 })();
 
 // ================================================================ 課題２ 空間分布法
@@ -747,8 +797,20 @@ views.sds = (() => {
     {key: 'cmd', name: '最小距離中心', items: DR.cmd, about: '最小距離中心（CMD）：すべての犯行地点までの距離の合計が最も小さくなる点です。拠点の予測に使われます。'},
   ];
   let order, res, b = 0, p = 0, phase = 'start', picked = [], ans = null, guess = null, showMean = false;
+  let loadedFor = null;
   const reset = () => { order = BLOCKS.map(B => shuffle([...B.items.keys()])); res = BLOCKS.map(() => ({})); };
   reset();
+  function persist() { const s = pst('sds'); s.order = order; s.res = res; save(); showProgress(); }
+  function load() {
+    loadedFor = store.id; const s = pst('sds');
+    const okOrder = Array.isArray(s.order) && s.order.length === BLOCKS.length && s.order.every((o, j) => Array.isArray(o) && o.length === BLOCKS[j].items.length && o.slice().sort((x, y) => x - y).every((v, i) => v === i));
+    if (okOrder) { order = s.order.map(o => o.slice()); res = BLOCKS.map((_, j) => Object.assign({}, (Array.isArray(s.res) && s.res[j]) || {})); }
+    else { reset(); persist(); }
+    $('#d-done').hidden = true;
+    const nb = BLOCKS.findIndex((_, j) => doneIn(j) < BLOCKS[j].items.length);
+    if (nb < 0) { start(0, 0); sendDone(); showDone(false); return; }
+    start(nb, order[nb].findIndex(i => !res[nb][i]));
+  }
   const cur = () => BLOCKS[b].items[order[b][p]];
   const doneIn = j => Object.keys(res[j]).length;
   const m = MapView($('#sds-map'), {label: '犯行地点と、円・凸包・最小距離中心', onTap: (x, y) => {
@@ -807,6 +869,12 @@ views.sds = (() => {
     if (B === 'circle') res[b][key] = {pair: picked.includes(s.pair[0]) && picked.includes(s.pair[1]), type: ans === s.type};
     if (B === 'hull') res[b][key] = {ok: sameCycle(picked, s.hull)};
     if (B === 'cmd') { const sum = s.crimes.reduce((t, c) => t + dist(guess, c), 0); res[b][key] = {err: dist(guess, s.cmd), extra: sum / s.cmd_sum_m - 1}; }
+    persist(); sendDone();
+  }
+  // finished once all fifteen problems are answered; sent the first time only
+  function sendDone() {
+    if (!BLOCKS.every((_, j) => doneIn(j) === BLOCKS[j].items.length)) return;
+    markDone('sds', BLOCKS.map((_, j) => summaryOf(j, Object.values(res[j]))).join('｜'));
   }
   function sameCycle(a, h) {
     if (a.length !== h.length) return false;
@@ -896,11 +964,11 @@ views.sds = (() => {
     return `最小距離中心からのずれ 平均 ${Math.round(e).toLocaleString('ja-JP')} m・距離の合計 平均 +${fmt(x * 100, 1)}%`;
   }
   function start(j, k) { b = j; p = k; picked = []; ans = null; guess = null; showMean = false; phase = BLOCKS[b].key === 'circle' ? 'pick' : BLOCKS[b].key === 'hull' ? 'draw' : 'guess'; view(); render(); }
-  function finish() {
+  function finish() { sendDone(); showDone(true); }
+  function showDone(scroll) {
     $('#d-play').hidden = true; $('#d-blockdone').hidden = true; $('#d-done').hidden = false;
     $('#d-score').innerHTML = BLOCKS.map((B, j) => `<div class="fig1"><span>${B.name}</span><b>${B.key === 'cmd' ? Math.round(Object.values(res[j]).reduce((a, x) => a + x.err, 0) / 5).toLocaleString('ja-JP') + ' m' : B.key === 'circle' ? `${Object.values(res[j]).filter(x => x.pair && x.type).length} / 5` : `${Object.values(res[j]).filter(x => x.ok).length} / 5`}</b><span>${B.key === 'cmd' ? 'ずれの平均' : B.key === 'circle' ? '2件と型の両方が正解' : '正解'}</span></div>`).join('');
-    markDone('sds', BLOCKS.map((_, j) => summaryOf(j, Object.values(res[j]))).join('｜'));
-    render(); bringPanel($('#d-done'));
+    render(); if (scroll) bringPanel($('#d-done'));
   }
   $('#d-blocks').innerHTML = BLOCKS.map((B, j) => `<button data-b="${j}">${'①②③'[j]} ${B.name} <span class="n"></span><span class="ok" hidden> ✓</span></button>`).join('');
   $$('#d-blocks button').forEach(x => x.addEventListener('click', () => {
@@ -923,10 +991,10 @@ views.sds = (() => {
     start(nb, order[nb].findIndex(i => !res[nb][i])); bringMap($('#sds-map'));
   });
   $('#d-bd-go').addEventListener('click', () => { const to = +$('#d-bd-go').dataset.to; if (to < 0) { finish(); return; } start(to, order[to].findIndex(i => !res[to][i])); bringMap($('#sds-map')); });
-  $('#d-bd-redo').addEventListener('click', () => { res[b] = {}; order[b] = shuffle(order[b]); start(b, 0); bringMap($('#sds-map')); });
-  $('#d-again').addEventListener('click', () => { reset(); $('#d-done').hidden = true; start(0, 0); bringMap($('#sds-map')); });
+  $('#d-bd-redo').addEventListener('click', () => { res[b] = {}; order[b] = shuffle(order[b]); persist(); start(b, 0); bringMap($('#sds-map')); });
+  $('#d-again').addEventListener('click', () => { reset(); persist(); $('#d-done').hidden = true; start(0, 0); bringMap($('#sds-map')); });
   start(0, 0);
-  return {show: () => { view(); m.draw(); }};
+  return {show: () => { if (loadedFor !== store.id) load(); else view(); m.draw(); }};
 })();
 
 // ================================================================ 課題３ 確率距離法
@@ -934,14 +1002,14 @@ views.pds = (() => {
   const base = P3.base, R = P3.radius_m, n = P3.n;
   const anchor = Math.round(base[1] / GS) * GN + Math.round(base[0] / GS);
   const disk = []; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) if (Math.hypot(i * GS - base[0], j * GS - base[1]) <= R) disk.push(j * GN + i);
-  let pts = [], phase = 'place', fn = 'negexp', out = null, msgT = 0;
+  let pts = [], phase = 'place', fn = 'negexp', out = null, msgT = 0, loadedFor = null;
   const m = MapView($('#pds-map'), {label: '拠点と、置いた犯行地点、確率距離関数の地図', onTap: (x, y) => {
     if (phase !== 'place') return;
     const near = pts.findIndex(q => Math.hypot(m.px(q[0]) - m.px(x), m.py(q[1]) - m.py(y)) <= 14);
-    if (near >= 0) { pts.splice(near, 1); render(); return; }
+    if (near >= 0) { pts.splice(near, 1); persist(); render(); return; }
     if (Math.hypot(x - base[0], y - base[1]) > R) { msg('円の外には置けません'); return; }
     if (pts.length >= n) { msg(`${n}か所置きました。「計算する」を押してください`); return; }
-    pts.push([Math.round(x), Math.round(y)]); render();
+    pts.push([Math.round(x), Math.round(y)]); persist(); render();
   }});
   m.setView({x0: 0, y0: 0, size: T});
   function msg(s) { $('#p-msg').textContent = s; clearTimeout(msgT); msgT = setTimeout(() => { $('#p-msg').textContent = ''; }, 2600); }
@@ -991,22 +1059,36 @@ views.pds = (() => {
     m.draw();
   }
   $('#p-fns').innerHTML = FKEYS.map(k => `<button data-f="${k}">${FN[k].name}</button>`).join('');
-  $$('#p-fns button').forEach(b => b.addEventListener('click', () => { fn = b.dataset.f; render(); }));
-  $('#p-undo').addEventListener('click', () => { pts.pop(); render(); });
-  $('#p-clear').addEventListener('click', () => { pts = []; render(); });
-  $('#p-calc').addEventListener('click', () => { if (pts.length !== n) return; compute(); phase = 'result'; render(); bringMap($('#pds-map')); });
-  $('#p-again').addEventListener('click', () => { phase = 'place'; out = null; render(); bringMap($('#pds-map')); });
+  $$('#p-fns button').forEach(b => b.addEventListener('click', () => { fn = b.dataset.f; persist(); render(); }));
+  $('#p-undo').addEventListener('click', () => { pts.pop(); persist(); render(); });
+  $('#p-clear').addEventListener('click', () => { pts = []; persist(); render(); });
+  $('#p-calc').addEventListener('click', () => { if (pts.length !== n) return; compute(); phase = 'result'; persist(); render(); bringMap($('#pds-map')); });
+  $('#p-again').addEventListener('click', () => { phase = 'place'; out = null; persist(); render(); bringMap($('#pds-map')); });
   const ta = $('#p-ans');
-  ta.addEventListener('input', () => { $('#p-len').textContent = `${ta.value.length} / 800字`; $('#p-send').disabled = ta.value.trim().length < 10; $('#p-sent').textContent = ''; });
+  const lenText = () => { $('#p-len').textContent = `${ta.value.length} / 800字`; $('#p-send').disabled = ta.value.trim().length < 10; };
+  ta.addEventListener('input', () => { lenText(); $('#p-sent').textContent = ''; persist(); });
+  function persist() { const s = pst('pds'); s.pts = pts; s.phase = phase; s.fn = fn; s.ans = ta.value; save(); showProgress(); }
+  function load() {
+    loadedFor = store.id; const s = pst('pds');
+    pts = (Array.isArray(s.pts) ? s.pts : []).filter(q => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite) && Math.hypot(q[0] - base[0], q[1] - base[1]) <= R).slice(0, n);
+    fn = FKEYS.includes(s.fn) ? s.fn : 'negexp';
+    phase = s.phase === 'result' && pts.length === n ? 'result' : 'place';
+    out = null; if (phase === 'result') compute();
+    ta.value = typeof s.ans === 'string' ? s.ans.slice(0, 800) : ''; lenText();
+    $('#p-sent').textContent = s.sentAt ? `前に送った時刻：${hm(s.sentAt)}。書き直して送り直すこともできます。` : '';
+  }
   $('#p-send').addEventListener('click', () => {
     if (!out) return;
     const near = pts.filter(q => Math.hypot(q[0] - base[0], q[1] - base[1]) <= 1000).length;
     const head = FKEYS.map(k => `${FN[k].name} ${fmt(out[k].hit * 100, 1)}%`).join('・');
     markDone('pds', `${head}｜拠点から1 km以内の点 ${near}｜回答：${ta.value.trim().slice(0, 800)}`, true);
-    $('#p-sent').textContent = `送りました（${new Date().toLocaleTimeString('ja-JP', {hour: '2-digit', minute: '2-digit'})}）。書き直して送り直すこともできます。`;
+    const s = pst('pds'); s.sentAt = Date.now(); persist();
+    $('#p-sent').textContent = `前に送った時刻：${hm(s.sentAt)}。書き直して送り直すこともできます。`;
+    flashNext = `課題３の回答を送りました（${hm(s.sentAt)}）。課題の一覧に戻りました。書き直すときは、課題３を開くと前の回答が残っています。`;
+    location.hash = '';
   });
   render();
-  return {show: () => m.draw()};
+  return {show: () => { if (loadedFor !== store.id) { load(); render(); } m.draw(); }};
 })();
 
 // ---------------------------------------------------------------- routing

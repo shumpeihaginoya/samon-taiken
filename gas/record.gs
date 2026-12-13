@@ -2,7 +2,7 @@
 // このスプレッドシートの「拡張機能 → Apps Script」に貼り、エディタで setup を一度実行してから、
 // ウェブアプリとして公開する（次のユーザーとして実行：自分、アクセスできるユーザー：全員）。
 // ページから届いた記録を、シート「記録」に1件1行で書き込む。シート「まとめ」は、学籍番号ごとに
-// 各課題を最初に終えた時刻を並べる。届くのは学籍番号・課題・できごと（開始／完了）・時刻・結果（課題３は書いた回答も）だけ。
+// 今の各課題（EXERCISES）を最初に終えた時刻を並べる。届くのは学籍番号・課題・できごと（開始／完了）・時刻・結果（課題３は書いた回答も）だけ。
 
 const SHEET = '記録';
 const SUMMARY = 'まとめ';
@@ -97,7 +97,8 @@ function tooMany(device) {
 }
 
 // エディタで一度だけ実行する：このスプレッドシートの番号を覚え、シート「記録」と「まとめ」を作る
-// （受け口を直したときにもう一度実行すると、見出しと書式をそろえ直す。記録は消さない）
+// （受け口を直したときにもう一度実行すると、見出しと書式をそろえ直す。記録は消さない）。
+// 「まとめ」の列は今の課題だけにする。課題の名前を変える前の行が「記録」に残っていても、その列は出さない。
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
@@ -106,7 +107,8 @@ function setup() {
   formatColumns(sh);
   let sum = ss.getSheetByName(SUMMARY);
   if (!sum) sum = ss.insertSheet(SUMMARY);
+  const current = Object.keys(EXERCISES).map(function (k) { return 'C = \'' + EXERCISES[k] + '\''; }).join(' or ');
   sum.getRange('A1').setFormula(
-    '=IFERROR(QUERY(' + SHEET + '!A:D,"select B, min(A) where D = \'完了\' and B is not null group by B pivot C",1),"まだ完了の記録がありません")');
+    '=IFERROR(QUERY(' + SHEET + '!A:D,"select B, min(A) where D = \'完了\' and B is not null and (' + current + ') group by B pivot C",1),"まだ完了の記録がありません")');
   sum.getRange('B:Z').setNumberFormat('yyyy/mm/dd hh:mm:ss');   // QUERY の結果は時刻の書式を引き継がない
 }
