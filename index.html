@@ -24,7 +24,19 @@ header.top{border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px}
 .brand{font-weight:800;font-size:15px;letter-spacing:.01em;color:var(--ink);text-decoration:none;white-space:nowrap}
 .tag{font-size:12px;font-weight:700;border:1.5px solid var(--red);color:var(--red);border-radius:999px;padding:0 8px;line-height:20px;white-space:nowrap}
-.back{margin-left:auto;color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;padding:10px 0;white-space:nowrap}
+.jump{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.jump .wrap{display:flex;gap:8px;align-items:center;overflow-x:auto;scrollbar-width:none;padding-top:8px;padding-bottom:8px}
+.jump .wrap::-webkit-scrollbar{display:none}
+.jump a{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.jump a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.jump .ok{display:none;color:var(--ok);font-weight:800}
+.jump a.done .ok{display:inline}
+.jump a[aria-current=page] .ok{color:inherit}
+@media(max-width:599px){.jump .lbl{display:none}.jump a{padding:0 13px}}
+.nextnav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.nextnav .btn{display:inline-flex;align-items:center;text-decoration:none}
+.card.done .go{color:var(--ok);font-weight:800}
+.mapbox,#circle-done{scroll-margin-top:72px}
 main{padding-block:20px 40px}
 h1{font-size:clamp(30px,6.4vw,46px);line-height:1.12;letter-spacing:-.01em;margin:0 0 10px;font-weight:800}
 h2{font-size:clamp(22px,4.6vw,28px);line-height:1.25;margin:0 0 6px;font-weight:800}
@@ -34,7 +46,7 @@ p{margin:0 0 12px}
 .small{font-size:14px;color:var(--muted)}
 .cite{font-size:13px;color:var(--muted);white-space:nowrap}
 .grid{display:grid;gap:22px}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,540px) minmax(0,1fr);align-items:start}.stick{position:sticky;top:16px}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,540px) minmax(0,1fr);align-items:start}.stick{position:sticky;top:76px}}
 .mapbox{position:relative;width:100%;aspect-ratio:1/1;border-radius:14px;overflow:hidden;background:#efece4;box-shadow:0 0 0 1px var(--line)}
 .mapbox>canvas,.mapbox>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .mapbox>canvas{touch-action:manipulation}
@@ -90,7 +102,8 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="brand" href="#">地理的プロファイリング体験</a><span class="tag">試作版</span><a class="back" href="#" id="back" hidden>← 体験の一覧</a></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="#">地理的プロファイリング体験</a><span class="tag">試作版</span></div></header>
+<nav class="jump" aria-label="体験の切り替え"><div class="wrap"><a href="#" data-r="home">一覧</a><a href="#circle" data-r="circle">1<span class="lbl"> サークル仮説</span><span class="ok" aria-hidden="true">✓</span></a><a href="#sds" data-r="sds">2<span class="lbl"> 空間分布法</span><span class="ok" aria-hidden="true">✓</span></a><a href="#pds" data-r="pds">3<span class="lbl"> 確率距離法</span><span class="ok" aria-hidden="true">✓</span></a><a href="#search" data-r="search">4<span class="lbl"> 拠点を探す</span><span class="ok" aria-hidden="true">✓</span></a></div></nav>
 <main class="wrap">
   <p id="loading">データを読み込み中…</p>
 
@@ -450,6 +463,19 @@ async function load() {
 
 // ---------------------------------------------------------------- views
 const views = {};
+function bringMap(el) { if (el.getBoundingClientRect().top < 70) el.scrollIntoView({block: 'start', behavior: REDUCED ? 'auto' : 'smooth'}); }
+// ---------------------------------------------------------------- progress
+const EX = [['circle', 'サークル仮説'], ['sds', '空間分布法'], ['pds', '確率距離法'], ['search', '拠点を探す']];
+const progress = {opened: new Set(), done: new Map()};
+function showProgress() {
+  EX.forEach(([r, name], j) => {
+    const done = progress.done.has(r);
+    const a = $(`.jump a[data-r="${r}"]`); a.classList.toggle('done', done); a.setAttribute('aria-label', `${j + 1} ${name}${done ? '（終わった）' : ''}`);
+    const c = $(`.card[href="#${r}"]`); c.classList.toggle('done', done); c.querySelector('.go').textContent = done ? '✓' : '→';
+  });
+}
+function markOpened(r) { if (progress.opened.has(r)) return; progress.opened.add(r); }
+function markDone(r, detail = {}) { if (progress.done.has(r)) return; progress.done.set(r, {at: Date.now(), ...detail}); showProgress(); }
 function init() {
 
 views.home = (() => {
@@ -518,8 +544,9 @@ views.circle = (() => {
   $$('#c-choice button').forEach(b => b.addEventListener('click', () => { if (phase !== 'judge') return; ans = b.dataset.c; if (ans === Q[i].type) nJudge++; phase = 'result'; render(); }));
   const start = k => { i = k; phase = 'pick'; picked = []; pairOK = false; ans = null; render(); };
   $('#c-next').addEventListener('click', () => {
-    if (i < Q.length - 1) { start(i + 1); return; }
+    if (i < Q.length - 1) { start(i + 1); bringMap($('#circle-map')); return; }
     $('#circle-play').hidden = true; $('#circle-done').hidden = false;
+    markDone('circle', {pair: nPair, judge: nJudge, of: Q.length});
     $('#c-score').innerHTML = `<div class="fig1"><span>最も離れた2件</span><b>${nPair} / ${Q.length}</b></div><div class="fig1"><span>円の中か外か</span><b>${nJudge} / ${Q.length}</b></div>`;
     $('#circle-done').scrollIntoView({behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest'});
   });
@@ -532,6 +559,7 @@ views.circle = (() => {
 views.sds = (() => {
   const R = D.sds.rounds;
   let r = 0, guess = null, phase = 'guess';
+  const errs = {};
   const m = MapView($('#sds-map'), {label: '犯行地点と、予想した拠点の位置', onTap: (x, y) => { if (phase !== 'guess') return; guess = [x, y]; $('#s-ok').disabled = false; m.draw(); }});
   m.over = (g, m) => {
     const q = R[r];
@@ -558,6 +586,8 @@ views.sds = (() => {
     }
     if (phase === 'reveal') {
       const d = Math.hypot(guess[0] - q.home[0], guess[1] - q.home[1]);
+      errs[r] = Math.round(d);
+      if (Object.keys(errs).length === R.length) markDone('sds', {guess_error_m: R.map((_, j) => errs[j])});
       const rows = [{k: 'guess', dist: d, area: Math.PI * d * d / 1e6}, ...['circle_centre', 'cmd', 'mean', 'median'].map(k => ({k, dist: q.dist[k], area: q.area[k]}))];
       rows.sort((a, b) => a.dist - b.dist);
       const rank = rows.findIndex(x => x.k === 'guess') + 1;
@@ -583,7 +613,7 @@ views.sds = (() => {
   }
   $('#s-ok').addEventListener('click', () => { if (guess) { phase = 'methods'; render(); } });
   $('#s-reveal').addEventListener('click', () => { phase = 'reveal'; render(); });
-  $('#s-next').addEventListener('click', () => { r = (r + 1) % R.length; guess = null; phase = 'guess'; render(); });
+  $('#s-next').addEventListener('click', () => { r = (r + 1) % R.length; guess = null; phase = 'guess'; render(); bringMap($('#sds-map')); });
   render();
   return {show: () => m.draw()};
 })();
@@ -648,7 +678,7 @@ views.pds = (() => {
     $$('#p-models button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === model));
     $('#p-prev').disabled = step === 1; $('#p-next').disabled = step === 4;
   }
-  const go = s => { step = Math.max(1, Math.min(4, s)); body(); draw(); };
+  const go = s => { step = Math.max(1, Math.min(4, s)); if (step === 4) markDone('pds', {model}); body(); draw(); };
   $$('#p-steps button').forEach(b => b.addEventListener('click', () => go(+b.dataset.step)));
   $$('#p-models button').forEach(b => b.addEventListener('click', () => { model = b.dataset.m; body(); draw(); }));
   $('#p-prev').addEventListener('click', () => go(step - 1));
@@ -666,6 +696,7 @@ views.pds = (() => {
 views.search = (() => {
   const cases = D.search.cases;
   let ci = 0, shown = 0, found = false, whole = 100, cmd = false, anim = 0;
+  const foundIn = {};
   const m = MapView($('#search-map'), {label: '確率の地図と、探した区画'});
   const cs = () => cases[ci];
   m.under = (g, m) => {
@@ -709,7 +740,10 @@ views.search = (() => {
   function reveal(nc) {
     const c = cs();
     shown = Math.min(shown + nc, c.home_pos + 1);
-    if (shown === c.home_pos + 1) found = true;
+    if (shown === c.home_pos + 1) {
+      found = true; foundIn[ci] = true;
+      if (Object.keys(foundIn).length === cases.length) markDone('search');
+    }
     render();
   }
   $$('#f-buttons button').forEach(b => b.addEventListener('click', () => {
@@ -734,11 +768,23 @@ const ROUTES = ['home', 'circle', 'sds', 'pds', 'search'];
 function route() {
   const name = ROUTES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   for (const r of ROUTES) $('#v-' + r).hidden = r !== name;
-  $('#back').hidden = name === 'home';
+  $$('.jump a').forEach(a => { if (a.dataset.r === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (name !== 'home') markOpened(name);
   views[name].show();
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+EX.forEach(([r], j) => {
+  const nav = document.createElement('div'); nav.className = 'nextnav';
+  const back = document.createElement('a'); back.className = 'btn'; back.href = '#'; back.textContent = '← 体験の一覧へ';
+  nav.append(back);
+  if (j < EX.length - 1) {
+    const next = document.createElement('a'); next.className = 'btn primary'; next.href = '#' + EX[j + 1][0];
+    next.textContent = `次の体験へ：${j + 2} ${EX[j + 1][1]} →`; nav.append(next);
+  }
+  $('#v-' + r).append(nav);
+});
+showProgress();
 $('#ver').textContent = $('#ver2').textContent = D.meta.samon;
 $('#loading').hidden = true;
 route();
