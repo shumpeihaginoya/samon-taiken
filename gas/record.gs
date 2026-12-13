@@ -73,10 +73,18 @@ function recordSheet() {
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]).setFontWeight('bold');
     sh.setFrozenRows(1);
-    sh.getRange('A:A').setNumberFormat('yyyy/mm/dd hh:mm:ss');
-    sh.getRange('E:E').setNumberFormat('yyyy/mm/dd hh:mm:ss');
+    formatColumns(sh);
   }
   return sh;
+}
+
+// 時刻の列は日時に、ほかの列は書式なしテキストにする。学籍番号の先頭の0が消えたり、
+// 「2026-12-13」が日付に変わったりしないように（数と文字が混ざると「まとめ」の QUERY が一部を落とす）。
+function formatColumns(sh) {
+  sh.getRange('A:A').setNumberFormat('yyyy/mm/dd hh:mm:ss');
+  sh.getRange('E:E').setNumberFormat('yyyy/mm/dd hh:mm:ss');
+  sh.getRange('B:D').setNumberFormat('@');
+  sh.getRange('F:I').setNumberFormat('@');
 }
 
 function tooMany(device) {
@@ -91,7 +99,7 @@ function tooMany(device) {
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
-  recordSheet();
+  formatColumns(recordSheet());
   let sum = ss.getSheetByName(SUMMARY);
   if (!sum) sum = ss.insertSheet(SUMMARY);
   sum.getRange('A1').setFormula(
