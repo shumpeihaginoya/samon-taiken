@@ -40,6 +40,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:52px}
 .who{font-size:14px;color:var(--muted);margin:12px 0 0}
 .who b{color:var(--ink);letter-spacing:.04em}
 .who a{color:var(--ink);font-weight:700;white-space:nowrap}
+body.closed .jump,body.closed .who{display:none}
 .idform{max-width:560px}
 .idform label{display:block;margin-bottom:6px}
 .idform input{font:inherit;font-size:22px;font-weight:700;letter-spacing:.06em;width:100%;min-height:52px;padding:6px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
@@ -136,6 +137,12 @@ footer{border-top:1px solid var(--line);padding-block:18px 28px;font-size:13px;c
 <main class="wrap">
   <p class="who" id="who"><span id="who-text"></span>　<span id="who-state"></span>　<a href="#id" id="who-link"></a></p>
   <p id="loading">データを読み込み中…</p>
+
+  <section id="v-closed" hidden>
+    <h1>この課題は、<br>いまは開いていません</h1>
+    <p class="lead">授業で使うときに、先生が受け付けを再開します。授業で案内があったら、もう一度このページを開いてください。</p>
+    <p class="small">この端末に残っている答えと進み具合は、そのまま残ります。</p>
+  </section>
 
   <section id="v-id" hidden>
     <h1>学籍番号を<br>入れてください</h1>
@@ -528,9 +535,15 @@ const EX = [['cpt', '犯罪パターン理論'], ['sds', '空間分布法'], ['p
 // ---------------------------------------------------------------- the record for the teacher
 // The student number, and when each exercise was opened and finished with its result, go to the
 // teacher's Google spreadsheet (its web app, ENDPOINT). Unsent records wait on this device and are
-// sent again until the spreadsheet takes them.
+// sent again until the spreadsheet takes them. A send that has no answer within SEND_TIMEOUT is given up
+// and sent again (the spreadsheet does not write the same record twice). The teacher can pause the page
+// and the recording with a tick box in the spreadsheet; the page then shows a notice instead of the exercises.
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwVjWwjUs6-pwUs1r-p5PWVmzuUR2MdNvwPWmOVYhWTun7DPNTme6NxRQMKu9N0WZTdFQ/exec';
-const PAGE_V = '2026-12-13.4';
+const PAGE_V = '2026-12-15.1';
+const SEND_TIMEOUT = 20000;    // ms: a send without an answer by then is given up and sent again
+const PROGRESS_IDLE = 60000;   // ms: a changed percent goes on its own after this long without further changes,
+const PROGRESS_GAP = 180000;   // ms: and at most this often (it always goes when the page is hidden or closed)
+const KEEP_DAYS = 7;           // records this device could not send for this many days are dropped
 const ID_RE = /^[0-9A-Z]{5,12}$/;
 const STORE = 'samon-taiken-v2';
 const store = (() => {
@@ -538,13 +551,15 @@ const store = (() => {
   try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { s = null; }
   s = s && typeof s === 'object' ? s : {};
   if (!s.device) s.device = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-  s.prog = s.prog || {}; s.queue = Array.isArray(s.queue) ? s.queue : []; s.seq = s.seq || 0;
+  s.prog = s.prog || {}; s.seq = s.seq || 0;
+  s.queue = (Array.isArray(s.queue) ? s.queue : []).filter(x => x && Date.now() - x.t < KEEP_DAYS * 864e5);
   return s;
 })();
 function save() { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* private window: kept while the page is open */ } }
 const normId = v => String(v || '').normalize('NFKC').replace(/[\s\-ー－]/g, '').toUpperCase();
 const mine = () => (store.prog[store.id] = store.prog[store.id] || {opened: [], done: {}});
-let sending = false, wait = 2000, timer = 0;
+const isProg = x => x.type === 'progress';
+let sending = false, since = 0, sends = 0, wait = 2000, timer = 0, ptimer = 0, closed = false;
 function setState() {
   const n = store.queue.filter(x => x.type !== 'progress').length;
   $('#who-state').textContent = !store.id ? '' : !ENDPOINT ? '（記録先の準備中）' : n ? `記録：送信待ち ${n}件` : '記録：送信済み ✓';
@@ -555,50 +570,92 @@ function showWho() {
   setState();
 }
 // Each record carries the overall percent shown on the top page (pct). When that percent changes, one
-// progress record per number waits in the queue (a newer one replaces it) and goes after 45 s without
-// changes, with the next start or done record, or when the page is hidden or closed.
+// progress record per number waits in the queue (a newer one replaces it). It goes with the next start or
+// done record, when the page is hidden or closed, or on its own once the percent has stayed the same for
+// PROGRESS_IDLE and the last progress record from this device went at least PROGRESS_GAP ago.
 function enqueue(type, ex, result = '') {
   if (!store.id) return;
   const [pct] = overall();
-  store.queue = store.queue.filter(x => !(x.type === 'progress' && x.id === store.id));
+  store.queue = store.queue.filter(x => !(isProg(x) && x.id === store.id));
   store.seq += 1;
   store.queue.push({k: `${store.device}-${store.seq}`, id: store.id, type, ex, t: Date.now(), result, pct});
   mine().sentPct = pct;
   save(); setState(); flush();
 }
-let ptimer = 0;
 function noteProgress() {
   if (!store.id) return;
   const p = mine(), [pct, parts] = overall();
   if (p.sentPct === pct) return;
   p.sentPct = pct;
-  store.queue = store.queue.filter(x => !(x.type === 'progress' && x.id === store.id));
+  store.queue = store.queue.filter(x => !(isProg(x) && x.id === store.id));
   store.seq += 1;
   store.queue.push({k: `${store.device}-${store.seq}`, id: store.id, type: 'progress', ex: 'all', t: Date.now(), pct,
     result: EX.map(([, name], j) => `${j + 1} ${name} ${parts[j]}%`).join('・')});
-  save(); setState();
-  clearTimeout(ptimer); ptimer = setTimeout(() => flush(), 45000);
+  save(); setState(); planProgress();
 }
+// when the waiting progress record may go on its own (Infinity: none waits)
+function progressDue() {
+  const q = store.queue.find(isProg);
+  return q ? Math.max(q.t + PROGRESS_IDLE, (store.pAt || 0) + PROGRESS_GAP) : Infinity;
+}
+function planProgress(atLeast = 0) {
+  clearTimeout(ptimer);
+  const due = progressDue();
+  if (due < Infinity && !closed) ptimer = setTimeout(() => flush(), Math.max(atLeast, due - Date.now(), 0));
+}
+// keep: the page is being hidden or closed (send all that waits, with keepalive so that it can finish
+// after the page has gone)
 async function flush(keep = false) {
-  if (!ENDPOINT || sending || !store.queue.length) return;
-  sending = true; clearTimeout(timer); clearTimeout(ptimer);
+  if (!ENDPOINT || closed || !store.queue.length) return;
+  if (sending && Date.now() - since < SEND_TIMEOUT + 5000) return;   // one send at a time (a stuck one is given up)
+  if (!keep && !store.queue.some(x => !isProg(x)) && Date.now() < progressDue()) { planProgress(); return; }
+  const my = ++sends; sending = true; since = Date.now(); clearTimeout(timer); clearTimeout(ptimer);
   const batch = store.queue.slice(0, 20);
-  let ok = false;
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const stop = ctl ? setTimeout(() => ctl.abort(), SEND_TIMEOUT) : 0;
+  let ok = false, paused = false;
   try {
-    const res = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify({device: store.device, v: PAGE_V, items: batch}), keepalive: keep});
+    const res = await fetch(ENDPOINT, {method: 'POST', body: JSON.stringify({device: store.device, v: PAGE_V, items: batch}), keepalive: keep, signal: ctl ? ctl.signal : undefined});
     const out = await res.json();
     if (out && out.ok) {
       const gone = new Set(Array.isArray(out.keys) ? out.keys : batch.map(x => x.k));
+      if (batch.some(x => isProg(x) && gone.has(x.k))) store.pAt = Date.now();
       store.queue = store.queue.filter(x => !gone.has(x.k)); save(); ok = true;
-    }
-  } catch (e) { /* offline or busy: tried again below */ }
-  sending = false; wait = ok ? 2000 : Math.min(wait * 2, 60000); setState();
-  if (store.queue.length) timer = setTimeout(() => flush(), ok ? 300 : wait);
+    } else if (out && out.error === 'paused') paused = true;
+  } catch (e) { /* offline, busy, or no answer in time: tried again below */ }
+  clearTimeout(stop);
+  if (my !== sends) return;   // a newer send took over from this one
+  sending = false; wait = ok ? 2000 : Math.min(wait * 2, 60000);
+  if (paused) { showClosed(); return; }
+  setState();
+  if (store.queue.some(x => !isProg(x))) timer = setTimeout(() => flush(), ok ? 300 : wait);
+  else planProgress(ok ? 0 : wait);
 }
 addEventListener('online', () => flush());
-// hidden or closed: send what waits, with keepalive so that it can finish after the page has gone
 document.addEventListener('visibilitychange', () => flush(document.visibilityState === 'hidden'));
 addEventListener('pagehide', () => flush(true));
+addEventListener('pageshow', e => { if (e.persisted) flush(); });
+// Is the teacher taking records now? If not (paused in the spreadsheet), the page shows a notice instead of
+// the exercises. Without an answer (offline, or the spreadsheet is slow) the page works as usual.
+async function checkOpen() {
+  if (!ENDPOINT) return;
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const stop = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
+  try {
+    const res = await fetch(`${ENDPOINT}?status=1&t=${Date.now()}`, {cache: 'no-store', signal: ctl ? ctl.signal : undefined});
+    const out = await res.json();
+    if (out && out.open === false) showClosed();
+  } catch (e) { /* no answer: the page works as usual */ }
+  clearTimeout(stop);
+}
+function showClosed() {
+  closed = true; clearTimeout(timer); clearTimeout(ptimer);
+  document.body.classList.add('closed');
+  $$('main > section').forEach(s => { s.hidden = s.id !== 'v-closed'; });
+  $('#loading').hidden = true;
+  window.scrollTo(0, 0);
+}
+checkOpen();
 // the overall percent on the top page, and each exercise's
 function overall() {
   const parts = EX.map(([r]) => progressOf(r)[0]);
@@ -1139,6 +1196,7 @@ $('#sid-yes').addEventListener('click', () => {
   location.hash = to === 'home' ? '' : to;
 });
 function route() {
+  if (closed) return;   // paused by the teacher: only the notice
   const name = ROUTES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   if (!store.id && name !== 'home' && name !== 'id') { after = name; location.replace('#id'); return; }
   if (name === 'id' && after === 'home' && last !== 'id') after = last;   // back to where the number was changed
