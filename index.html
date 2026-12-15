@@ -539,11 +539,10 @@ const EX = [['cpt', '犯罪パターン理論'], ['sds', '空間分布法'], ['p
 // and sent again (the spreadsheet does not write the same record twice). The teacher can pause the page
 // and the recording with a tick box in the spreadsheet; the page then shows a notice instead of the exercises.
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwVjWwjUs6-pwUs1r-p5PWVmzuUR2MdNvwPWmOVYhWTun7DPNTme6NxRQMKu9N0WZTdFQ/exec';
-const PAGE_V = '2026-12-15.1';
+const PAGE_V = '2026-12-15.2';
 const SEND_TIMEOUT = 20000;    // ms: a send without an answer by then is given up and sent again
 const PROGRESS_IDLE = 60000;   // ms: a changed percent goes on its own after this long without further changes,
 const PROGRESS_GAP = 180000;   // ms: and at most this often (it always goes when the page is hidden or closed)
-const KEEP_DAYS = 7;           // records this device could not send for this many days are dropped
 const ID_RE = /^[0-9A-Z]{5,12}$/;
 const STORE = 'samon-taiken-v2';
 const store = (() => {
@@ -551,8 +550,8 @@ const store = (() => {
   try { s = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { s = null; }
   s = s && typeof s === 'object' ? s : {};
   if (!s.device) s.device = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-  s.prog = s.prog || {}; s.seq = s.seq || 0;
-  s.queue = (Array.isArray(s.queue) ? s.queue : []).filter(x => x && Date.now() - x.t < KEEP_DAYS * 864e5);
+  // unsent records stay on the device however old they are (the teacher may want them later)
+  s.prog = s.prog || {}; s.queue = Array.isArray(s.queue) ? s.queue : []; s.seq = s.seq || 0;
   return s;
 })();
 function save() { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* private window: kept while the page is open */ } }
